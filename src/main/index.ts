@@ -1,4 +1,5 @@
 import { app, BrowserWindow, shell } from 'electron'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { registerIpc } from './ipc'
 import { ensureDataDirs, getSettings, listInstances, updateInstance } from './lib/store'
@@ -10,6 +11,7 @@ let mainWindow: BrowserWindow | null = null
 let backupTimer: NodeJS.Timeout | null = null
 
 function createWindow(): void {
+  const iconPath = path.join(__dirname, '../../build/icon.png')
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
@@ -18,6 +20,7 @@ function createWindow(): void {
     show: false,
     frame: false,
     backgroundColor: '#07080f',
+    icon: existsSync(iconPath) ? iconPath : undefined,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     trafficLightPosition: { x: 18, y: 20 },
     webPreferences: {

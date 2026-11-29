@@ -98,14 +98,14 @@ The picker is filtered by the instance's Minecraft version and loader before it 
 
 <!-- Step: install -->
 
-**Or from the npm registry** — `npm i -g moralta-launcher`, then run `moralta`. The published package ships the compiled app (`out/`) plus a small launcher shim and pulls Electron as a dependency; it is about 220 kB unpacked from npm, with Electron fetched during install. If you want Start-menu entries and an uninstaller, use the NSIS build from `bun run dist` instead.
+**Or from the npm registry** — `npm i -g moralta-launcher`, then run `moralta`. The published package ships the compiled app (`out/`) plus a small launcher shim and pulls Electron as a dependency; it is about 220 kB unpacked from npm, with Electron fetched during install. If you want Start-menu entries and an uninstaller, build the MSI installer with `bun run dist` instead.
 
 <details>
 <summary><strong>Requirements</strong></summary>
 
 - **Bun** — the project ships a `bun.lock`; npm and yarn work too but are not what the lockfile is written for.
 - **Node 18 or newer** — only for tooling; the app runs on Electron's bundled Node.
-- **Windows** — the packaged target is an NSIS installer. `bun run dev` runs anywhere Electron does.
+- **Windows** — the packaged target is an MSI installer. `bun run dev` runs anywhere Electron does.
 - **A Minecraft account** — Microsoft sign-in, or an offline profile if you are playing singleplayer or on a server that allows it.
 
 </details>

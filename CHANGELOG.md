@@ -6,12 +6,15 @@ All notable changes to Moralta are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-29
+
 ### Added
 
 - **Import from another launcher** — the first launch offers to bring existing
   Minecraft data over. Moralta detects the Minecraft Launcher, Prism, PolyMC,
-  MultiMC, ATLauncher, GDLauncher,   the Modrinth App, CurseForge, Technic and SKLauncher, and shows each instance
-  with its Minecraft version, loader and mod count.
+  MultiMC, ATLauncher, GDLauncher, the Modrinth App, CurseForge, Technic and
+  SKLauncher, and shows each instance with its Minecraft version, loader and mod
+  count.
   - Profiles whose game folder sits inside the instance folder (SKLauncher,
     GDLauncher) are resolved, and a version is read from the profile name when a
     launcher stores no metadata for it.
@@ -21,6 +24,25 @@ All notable changes to Moralta are recorded here. The format follows
   source installation are never touched.
 - `import:detect` and `import:run` IPC channels, and an `importOffered` setting so
   the prompt appears once.
+
+### Changed
+
+- **App icon** — a dark rounded tile with an amber M replaces the default Electron
+  logo in the window, the taskbar, the installer and the executable
+  (`build/icon.png`, `build/icon.ico`, generated from `build/icon.svg`).
+- **Windows installer** — `npm run dist` now builds an MSI
+  (`release/Moralta 1.2.0.msi`) with a per-user install and desktop plus
+  Start-menu shortcuts, so the launcher installs like a normal Windows program
+  instead of being started from npm.
+
+### Notes
+
+- `electron` is listed under `optionalDependencies` instead of `dependencies`:
+  electron-builder refuses to package a project that declares it as a production
+  dependency, while npm still installs it for the `moralta` CLI. It is excluded
+  from the asar with `!**/node_modules/electron`.
+- The installed app is roughly 1 GB, mostly `minecraft-data` and
+  `prismarine-viewer`, which the bot viewer needs at runtime.
 
 ## [1.1.0] - 2026-11-29
 
