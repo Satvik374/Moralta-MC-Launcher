@@ -87,6 +87,10 @@ The picker is filtered by the instance's Minecraft version and loader before it 
   <img alt="bun install, bun run dev, bun run dist" src="./assets/install-dark.svg" width="100%">
 </picture>
 
+<!-- Step: install -->
+
+**Or from the npm registry** — `npm i -g moralta-launcher`, then run `moralta`. The published package ships the compiled app (`out/`) plus a small launcher shim and pulls Electron as a dependency; it is about 220 kB unpacked from npm, with Electron fetched during install. If you want Start-menu entries and an uninstaller, use the NSIS build from `bun run dist` instead.
+
 <details>
 <summary><strong>Requirements</strong></summary>
 
