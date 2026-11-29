@@ -236,7 +236,12 @@ export function startBot(input: BotConnectInput): BotStatus {
   })
 
   bot.on('death', () => {
-    record('event', 'The bot died.')
+    record('event', 'The bot died — respawning')
+    try {
+      bot.respawn()
+    } catch {
+      /* the server may have closed the connection instead */
+    }
   })
 
   bot.on('error', (error: Error) => {

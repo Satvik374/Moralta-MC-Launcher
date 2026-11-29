@@ -2949,7 +2949,8 @@ img.install-icon {
 
 .viewer-hud {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* Position carries three numbers, so it gets extra room before the rest. */
+  grid-template-columns: 1.5fr repeat(5, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }

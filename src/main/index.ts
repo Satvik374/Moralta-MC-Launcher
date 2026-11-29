@@ -25,7 +25,11 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
-      spellcheck: false
+      spellcheck: false,
+      // Chromium stops requestAnimationFrame for occluded windows, which leaves
+      // the bot viewer's WebGL canvas frozen black whenever the launcher is
+      // behind another window. Keep the render loop alive.
+      backgroundThrottling: false
     }
   })
 
