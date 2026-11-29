@@ -225,6 +225,6 @@ Account tokens and API keys are encrypted with Electron's `safeStorage` before t
 
 ## License
 
-MIT, as declared in `package.json`. There is no `LICENSE` file in the repository yet — add one if you plan to publish it.
+MIT. See [LICENSE](LICENSE) — the same terms are declared in `package.json`.
 
 <p align="center"><sub>Moralta is not affiliated with Mojang or Microsoft. Minecraft is a trademark of Mojang Synergies AB.</sub></p>

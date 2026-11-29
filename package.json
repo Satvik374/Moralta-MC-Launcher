@@ -1,7 +1,7 @@
 {
   "name": "moralta-launcher",
   "productName": "Moralta",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Moralta - a modern Minecraft: Java Edition launcher with instances, mods, skins and crash diagnostics.",
   "main": "./out/main/index.js",
   "author": "Moralta",
@@ -15,7 +15,8 @@
   "files": [
     "out/**/*",
     "bin/**/*",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=18"
