@@ -1,0 +1,393 @@
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Copy,
+  Pencil,
+  Play,
+  Plus,
+  Radar,
+  RefreshCw,
+  Save,
+  Server,
+  Star,
+  Trash2,
+  Users
+} from 'lucide-react'
+import { useApp } from '@/store/app'
+import { api } from '@/lib/api'
+import { EmptyState, Field, Modal, SectionHeader, Spinner } from '@/components/ui'
+import { relativeTime } from '@/lib/format'
+import type { ServerEntry, ServerPing } from '@shared/types'
+
+export default function Servers(): JSX.Element {
+  const instances = useApp((s) => s.instances)
+  const activeInstanceId = useApp((s) => s.activeInstanceId)
+  const setActiveInstance = useApp((s) => s.setActiveInstance)
+  const launch = useApp((s) => s.launch)
+  const startLaunch = useApp((s) => s.startLaunch)
+  const toast = useApp((s) => s.toast)
+  const [servers, setServers] = useState<ServerEntry[]>([])
+  const [pings, setPings] = useState<Record<string, ServerPing>>({})
+  const [loading, setLoading] = useState(true)
+  const [addOpen, setAddOpen] = useState(false)
+  const [form, setForm] = useState({ name: '', ip: '' })
+  const [editing, setEditing] = useState<ServerEntry | null>(null)
+  const [notes, setNotes] = useState('')
+  const [lanScanning, setLanScanning] = useState(false)
+  const [lan, setLan] = useState<{ motd: string; address: string }[]>([])
+
+  const instance = instances.find((i) => i.id === activeInstanceId)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      setServers(await api.servers.list())
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    } finally {
+      setLoading(false)
+    }
+  }, [toast])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const pingAll = async (): Promise<void> => {
+    if (!servers.length) return
+    const results = await api.servers.pingAll(servers)
+    setPings(results)
+    for (const server of servers) {
+      const ping = results[server.id]
+      if (ping) {
+        await api.servers.update(server.id, {
+          onlineFlag: ping.online,
+          ping: ping.latency,
+          motd: ping.motd,
+          version: ping.version,
+          players: ping.players ? { online: ping.players.online, max: ping.players.max } : undefined
+        })
+      }
+    }
+    toast('Server list refreshed', 'success')
+  }
+
+  const addServer = async (): Promise<void> => {
+    if (!form.name.trim() || !form.ip.trim()) {
+      toast('Enter a name and an address.', 'error')
+      return
+    }
+    try {
+      await api.servers.add({ name: form.name.trim(), ip: form.ip.trim(), addedAt: Date.now(), source: 'manual' })
+      setForm({ name: '', ip: '' })
+      setAddOpen(false)
+      await load()
+      toast('Server added', 'success')
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
+  }
+
+  return (
+    <div className="page">
+      <SectionHeader
+        title="Servers"
+        subtitle="Your address book, live status checks and quick join — no more typing IPs."
+        actions={
+          <>
+            <button className="btn" disabled={lanScanning} onClick={async () => {
+              setLanScanning(true)
+              try {
+                const found = await api.servers.lan()
+                setLan(found)
+                toast(found.length ? `${found.length} LAN world(s) found` : 'No LAN worlds found', found.length ? 'success' : 'info')
+              } finally {
+                setLanScanning(false)
+              }
+            }}>
+              {lanScanning ? <Spinner size={14} /> : <Radar size={14} />} Scan LAN
+            </button>
+            <button className="btn" onClick={() => void pingAll()}>
+              <RefreshCw size={14} /> Refresh status
+            </button>
+            <button className="btn btn-primary" onClick={() => setAddOpen(true)}>
+              <Plus size={15} /> Add server
+            </button>
+          </>
+        }
+      />
+
+      {lan.length > 0 && (
+        <div className="card card-pad mb-16">
+          <div className="panel-title">LAN worlds</div>
+          <div className="col gap-8">
+            {lan.map((entry) => (
+              <div key={entry.address} className="row between gap-12">
+                <div className="row gap-8">
+                  <span className="ping-dot online" />
+                  <span className="small">{entry.motd}</span>
+                  <span className="mono tiny muted">{entry.address}</span>
+                </div>
+                <button
+                  className="btn btn-sm"
+                  onClick={async () => {
+                    await api.servers.add({
+                      name: entry.motd || 'LAN world',
+                      ip: entry.address,
+                      addedAt: Date.now(),
+                      source: 'lan'
+                    })
+                    toast('LAN world saved', 'success')
+                    await load()
+                  }}
+                >
+                  Save
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="row gap-8 mb-16 wrap">
+        <select
+          className="select"
+          style={{ width: 250 }}
+          value={activeInstanceId ?? ''}
+          onChange={(event) => setActiveInstance(event.target.value)}
+        >
+          {instances.length === 0 && <option value="">No instance</option>}
+          {instances.map((i) => (
+            <option key={i.id} value={i.id}>
+              Join with: {i.name}
+            </option>
+          ))}
+        </select>
+        <button
+          className="btn btn-sm"
+          disabled={!instance}
+          onClick={async () => {
+            if (!instance) return
+            try {
+              await api.servers.sync(instance.id)
+              toast('Favourite servers written to servers.dat', 'success')
+            } catch (error) {
+              toast((error as Error).message, 'error')
+            }
+          }}
+        >
+          <Save size={13} /> Sync favourites to game
+        </button>
+        <button
+          className="btn btn-sm"
+          disabled={!instance}
+          onClick={async () => {
+            if (!instance) return
+            try {
+              const list = await api.servers.import(instance.id)
+              setServers(list)
+              toast('Imported servers from the instance', 'success')
+            } catch (error) {
+              toast((error as Error).message, 'error')
+            }
+          }}
+        >
+          Import from instance
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="row gap-8 muted" style={{ padding: 32, justifyContent: 'center' }}>
+          <Spinner /> Loading servers…
+        </div>
+      ) : servers.length === 0 ? (
+        <EmptyState
+          icon={<Server size={22} />}
+          title="No servers saved"
+          text="Add a server address to check its status, see who is online and join in one click."
+          action={
+            <button className="btn btn-primary mt-8" onClick={() => setAddOpen(true)}>
+              <Plus size={14} /> Add your first server
+            </button>
+          }
+        />
+      ) : (
+        <div className="card">
+          {servers.map((server) => {
+            const ping = pings[server.id] ?? {
+              online: server.onlineFlag ?? false,
+              latency: server.ping,
+              motd: server.motd,
+              version: server.version,
+              players: server.players
+            }
+            return (
+              <div key={server.id} className="server-row">
+                <span className={`ping-dot ${ping.online ? 'online' : 'offline'}`} />
+                {ping.favicon || server.icon ? (
+                  <img src={ping.favicon ?? server.icon} alt="" className="server-icon" />
+                ) : (
+                  <div className="server-icon">{server.name.charAt(0).toUpperCase()}</div>
+                )}
+                <div className="grow min-w-0">
+                  <div className="row gap-8">
+                    <span className="strong truncate">{server.name}</span>
+                    {server.favorite && <Star size={12} fill="currentColor" style={{ color: 'var(--amber)' }} />}
+                    {ping.online ? (
+                      <span className="badge green">
+                        <Users size={10} /> {ping.players?.online ?? 0}/{ping.players?.max ?? 0}
+                      </span>
+                    ) : (
+                      <span className="badge red">Offline</span>
+                    )}
+                    {ping.latency !== undefined && ping.online && <span className="badge">{ping.latency} ms</span>}
+                    {ping.version && <span className="badge">{ping.version}</span>}
+                  </div>
+                  <div className="motd">{ping.motd || server.ip}</div>
+                  <div className="muted tiny">
+                    {server.ip} · added {relativeTime(server.addedAt)}
+                    {server.notes ? ` · ${server.notes}` : ''}
+                  </div>
+                </div>
+                <div className="row gap-4 wrap">
+                  <button
+                    className="icon-btn"
+                    title={server.favorite ? 'Remove favourite' : 'Mark favourite'}
+                    onClick={async () => {
+                      await api.servers.update(server.id, { favorite: !server.favorite })
+                      await load()
+                    }}
+                  >
+                    <Star size={15} fill={server.favorite ? 'currentColor' : 'none'} />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    title="Edit notes"
+                    onClick={() => {
+                      setEditing(server)
+                      setNotes(server.notes ?? '')
+                    }}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    title="Copy address"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(server.ip)
+                      toast('Address copied', 'success')
+                    }}
+                  >
+                    <Copy size={14} />
+                  </button>
+                  <button
+                    className="btn btn-sm btn-primary"
+                    disabled={!instance || launch.running}
+                    onClick={async () => {
+                      if (!instance) return
+                      await api.servers.update(server.id, {
+                        lastJoined: Date.now(),
+                        joinCount: (server.joinCount ?? 0) + 1
+                      })
+                      await startLaunch(instance.id, server.ip)
+                    }}
+                  >
+                    <Play size={12} /> Join
+                  </button>
+                  <button
+                    className="icon-btn danger"
+                    onClick={async () => {
+                      if (!window.confirm(`Remove ${server.name}?`)) return
+                      await api.servers.remove(server.id)
+                      await load()
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <Modal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Add a server"
+        subtitle="Use host:port, for example play.example.net:25565"
+        footer={
+          <>
+            <button className="btn" onClick={() => setAddOpen(false)}>
+              Cancel
+            </button>
+            <button className="btn btn-primary" onClick={() => void addServer()}>
+              <Plus size={14} /> Add server
+            </button>
+          </>
+        }
+      >
+        <div className="col gap-16">
+          <Field label="Server name">
+            <input
+              className="input"
+              placeholder="My favourite SMP"
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+            />
+          </Field>
+          <Field label="Address">
+            <input
+              className="input"
+              placeholder="play.example.net:25565"
+              value={form.ip}
+              onChange={(event) => setForm({ ...form, ip: event.target.value })}
+            />
+          </Field>
+          <button
+            className="btn"
+            onClick={async () => {
+              if (!form.ip) return
+              const ping = await api.servers.ping(form.ip)
+              toast(
+                ping.online
+                  ? `Online · ${ping.players?.online ?? 0}/${ping.players?.max ?? 0} players · ${ping.latency} ms`
+                  : `Offline: ${ping.error ?? 'no response'}`,
+                ping.online ? 'success' : 'error'
+              )
+            }}
+          >
+            Test connection
+          </button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title={`Notes — ${editing?.name ?? ''}`}
+        footer={
+          <>
+            <button className="btn" onClick={() => setEditing(null)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn-primary"
+              onClick={async () => {
+                if (!editing) return
+                await api.servers.update(editing.id, { notes })
+                setEditing(null)
+                await load()
+              }}
+            >
+              Save notes
+            </button>
+          </>
+        }
+      >
+        <Field label="Private notes" hint="Kept locally — for coordinates, rules or friends.">
+          <textarea className="textarea" value={notes} onChange={(event) => setNotes(event.target.value)} />
+        </Field>
+      </Modal>
+    </div>
+  )
+}

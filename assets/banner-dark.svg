@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 260" width="840" height="260" role="img" aria-label="Moralta — Minecraft: Java Edition launcher">
+  <defs>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#C87B4A" stroke-opacity="0.075" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C87B4A" stop-opacity="0.95"/>
+      <stop offset="0.6" stop-color="#C87B4A" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#C87B4A" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="840" height="260" fill="#14110F"/>
+  <rect width="840" height="260" fill="url(#grid)"/>
+
+  <!-- instrument corner brackets -->
+  <path d="M16 44V16h28" fill="none" stroke="#C87B4A" stroke-opacity="0.55" stroke-width="1"/>
+  <path d="M796 216v28h-28" fill="none" stroke="#C87B4A" stroke-opacity="0.55" stroke-width="1"/>
+
+  <!-- eyebrow -->
+  <text x="48" y="58" font-family="'Cascadia Mono','Consolas','Courier New',monospace" font-size="10.5" letter-spacing="3.4" fill="#C87B4A">MINECRAFT&#160;:&#160;JAVA&#160;EDITION</text>
+
+  <!-- wordmark -->
+  <text x="44" y="140" font-family="Bahnschrift,'DIN Alternate','Segoe UI',sans-serif" font-size="66" font-weight="700" letter-spacing="9" fill="#F4ECE4">MORALTA</text>
+
+  <!-- animated hairline -->
+  <rect x="48" y="162" width="240" height="1.5" fill="url(#rule)">
+    <animate attributeName="width" values="180;620;180" dur="11s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.75;1;0.75" dur="11s" repeatCount="indefinite"/>
+  </rect>
+
+  <text x="48" y="196" font-family="'Cascadia Mono','Consolas','Courier New',monospace" font-size="12" fill="#8E8078">Instances, mods, shaders, skins, worlds and servers —</text>
+  <text x="48" y="214" font-family="'Cascadia Mono','Consolas','Courier New',monospace" font-size="12" fill="#8E8078">one quiet place, no browser tabs in between.</text>
+
+  <!-- version block -->
+  <text x="792" y="60" text-anchor="end" font-family="'Cascadia Mono','Consolas','Courier New',monospace" font-size="10" letter-spacing="2" fill="#6E625A">VERSION</text>
+  <text x="792" y="82" text-anchor="end" font-family="'Cascadia Mono','Consolas','Courier New',monospace" font-size="20" fill="#F4ECE4">1.0.0</text>
+  <rect x="790" y="96" width="1" height="40" fill="#2B2420"/>
+  <text x="792" y="118" text-anchor="end" font-family="'Cascadia Mono','Consolas','Courier New',monospace" font-size="10" letter-spacing="2" fill="#6E625A">ELECTRON 33</text>
+  <text x="792" y="136" text-anchor="end" font-family="'Cascadia Mono','Consolas','Courier New',monospace" font-size="10" letter-spacing="2" fill="#6E625A">REACT 18</text>
+  <rect x="778" y="150" width="6" height="6" fill="#C87B4A">
+    <animate attributeName="opacity" values="0.25;1;0.25" dur="5s" repeatCount="indefinite"/>
+  </rect>
+</svg>

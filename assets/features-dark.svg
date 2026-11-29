@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 344" width="840" height="344" role="img" aria-label="Moralta features">
+  <g font-family="'Cascadia Mono','Consolas','Courier New',monospace">
+    <!-- row 1 -->
+    <g>
+      <rect x="20" y="12" width="256" height="150" fill="#1A1613" stroke="#2B2420" stroke-width="1"/>
+      <text x="40" y="42" font-size="10" letter-spacing="2" fill="#C87B4A">01</text>
+      <text x="40" y="72" font-family="Bahnschrift,'DIN Alternate','Segoe UI',sans-serif" font-size="16" letter-spacing="0.5" fill="#F2EAE2">Instances</text>
+      <rect x="40" y="82" width="24" height="1" fill="#C87B4A"/>
+      <text x="40" y="110" font-size="11" fill="#8E8078">Vanilla, Fabric, Quilt, Forge,</text>
+      <text x="40" y="126" font-size="11" fill="#8E8078">NeoForge and OptiFine. RAM,</text>
+      <text x="40" y="142" font-size="11" fill="#8E8078">JVM args and backups each.</text>
+    </g>
+    <g>
+      <rect x="292" y="12" width="256" height="150" fill="#1A1613" stroke="#2B2420" stroke-width="1"/>
+      <text x="312" y="42" font-size="10" letter-spacing="2" fill="#C87B4A">02</text>
+      <text x="312" y="72" font-family="Bahnschrift,'DIN Alternate','Segoe UI',sans-serif" font-size="16" letter-spacing="0.5" fill="#F2EAE2">Mods &amp; modpacks</text>
+      <rect x="312" y="82" width="24" height="1" fill="#C87B4A"/>
+      <text x="312" y="110" font-size="11" fill="#8E8078">Modrinth search, dependency-</text>
+      <text x="312" y="126" font-size="11" fill="#8E8078">aware installs, CurseForge</text>
+      <text x="312" y="142" font-size="11" fill="#8E8078">fallback, updates and profiles.</text>
+    </g>
+    <g>
+      <rect x="564" y="12" width="256" height="150" fill="#1A1613" stroke="#2B2420" stroke-width="1"/>
+      <text x="584" y="42" font-size="10" letter-spacing="2" fill="#C87B4A">03</text>
+      <text x="584" y="72" font-family="Bahnschrift,'DIN Alternate','Segoe UI',sans-serif" font-size="16" letter-spacing="0.5" fill="#F2EAE2">Shaders</text>
+      <rect x="584" y="82" width="24" height="1" fill="#C87B4A"/>
+      <text x="584" y="110" font-size="11" fill="#8E8078">Version-matched builds, gallery</text>
+      <text x="584" y="126" font-size="11" fill="#8E8078">previews with a zoom lightbox,</text>
+      <text x="584" y="142" font-size="11" fill="#8E8078">install into any instance.</text>
+    </g>
+    <!-- row 2 -->
+    <g>
+      <rect x="20" y="178" width="256" height="150" fill="#1A1613" stroke="#2B2420" stroke-width="1"/>
+      <text x="40" y="208" font-size="10" letter-spacing="2" fill="#C87B4A">04</text>
+      <text x="40" y="238" font-family="Bahnschrift,'DIN Alternate','Segoe UI',sans-serif" font-size="16" letter-spacing="0.5" fill="#F2EAE2">Skins</text>
+      <rect x="40" y="248" width="24" height="1" fill="#C87B4A"/>
+      <text x="40" y="276" font-size="11" fill="#8E8078">Mosaicary catalogue and PNG</text>
+      <text x="40" y="292" font-size="11" fill="#8E8078">import, applied to your account</text>
+      <text x="40" y="308" font-size="11" fill="#8E8078">or locally, no skin servers.</text>
+    </g>
+    <g>
+      <rect x="292" y="178" width="256" height="150" fill="#1A1613" stroke="#2B2420" stroke-width="1"/>
+      <text x="312" y="208" font-size="10" letter-spacing="2" fill="#C87B4A">05</text>
+      <text x="312" y="238" font-family="Bahnschrift,'DIN Alternate','Segoe UI',sans-serif" font-size="16" letter-spacing="0.5" fill="#F2EAE2">Worlds &amp; servers</text>
+      <rect x="312" y="248" width="24" height="1" fill="#C87B4A"/>
+      <text x="312" y="276" font-size="11" fill="#8E8078">Back up, restore and export</text>
+      <text x="312" y="292" font-size="11" fill="#8E8078">worlds. Ping servers, read MOTD,</text>
+      <text x="312" y="308" font-size="11" fill="#8E8078">find LAN worlds, sync servers.dat.</text>
+    </g>
+    <g>
+      <rect x="564" y="178" width="256" height="150" fill="#1A1613" stroke="#2B2420" stroke-width="1"/>
+      <text x="584" y="208" font-size="10" letter-spacing="2" fill="#C87B4A">06</text>
+      <text x="584" y="238" font-family="Bahnschrift,'DIN Alternate','Segoe UI',sans-serif" font-size="16" letter-spacing="0.5" fill="#F2EAE2">Diagnostics</text>
+      <rect x="584" y="248" width="24" height="1" fill="#C87B4A"/>
+      <text x="584" y="276" font-size="11" fill="#8E8078">Crash causes with confidence</text>
+      <text x="584" y="292" font-size="11" fill="#8E8078">and one-click fixes, log reader,</text>
+      <text x="584" y="308" font-size="11" fill="#8E8078">Java detection, AI assistant.</text>
+    </g>
+  </g>
+</svg>

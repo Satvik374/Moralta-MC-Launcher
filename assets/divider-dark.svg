@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 18" width="840" height="18" role="img" aria-label="Divider">
+  <line x1="20" y1="9" x2="820" y2="9" stroke="#C87B4A" stroke-opacity="0.14" stroke-width="1"/>
+  <line x1="360" y1="9" x2="480" y2="9" stroke="#C87B4A" stroke-opacity="0.8" stroke-width="1.5">
+    <animate attributeName="x1" values="380;340;380" dur="10s" repeatCount="indefinite"/>
+    <animate attributeName="x2" values="460;500;460" dur="10s" repeatCount="indefinite"/>
+  </line>
+</svg>

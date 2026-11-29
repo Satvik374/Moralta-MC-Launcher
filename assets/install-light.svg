@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 132" width="840" height="132" role="img" aria-label="Install commands: bun install, bun run dev, bun run dist">
+  <g font-family="'Cascadia Mono','Consolas','Courier New',monospace">
+    <rect x="20" y="12" width="800" height="108" fill="#FCF8F2" stroke="#E2D8CB" stroke-width="1"/>
+    <rect x="20" y="12" width="3" height="108" fill="#A65A2C"/>
+
+    <text x="48" y="46" font-size="12" fill="#A65A2C">$</text>
+    <text x="66" y="46" font-size="12" fill="#1B1613">bun install</text>
+    <text x="300" y="46" font-size="11" fill="#8A7C70"># dependencies</text>
+
+    <text x="48" y="74" font-size="12" fill="#A65A2C">$</text>
+    <text x="66" y="74" font-size="12" fill="#1B1613">bun run dev</text>
+    <text x="300" y="74" font-size="11" fill="#8A7C70"># electron-vite with hot reload</text>
+
+    <text x="48" y="102" font-size="12" fill="#A65A2C">$</text>
+    <text x="66" y="102" font-size="12" fill="#1B1613">bun run dist</text>
+    <text x="300" y="102" font-size="11" fill="#8A7C70"># NSIS installer via electron-builder</text>
+  </g>
+</svg>

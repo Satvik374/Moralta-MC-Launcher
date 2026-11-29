@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 140" width="840" height="140" role="img" aria-label="Four steps: account, instance, content, launch">
+  <g font-family="'Cascadia Mono','Consolas','Courier New',monospace">
+    <line x1="215" y1="20" x2="215" y2="120" stroke="#E2D8CB" stroke-width="1"/>
+    <line x1="419" y1="20" x2="419" y2="120" stroke="#E2D8CB" stroke-width="1"/>
+    <line x1="623" y1="20" x2="623" y2="120" stroke="#E2D8CB" stroke-width="1"/>
+
+    <text x="20" y="42" font-size="10" letter-spacing="2.4" fill="#A65A2C">01 — ACCOUNT</text>
+    <text x="20" y="76" font-size="11.5" fill="#1B1613">Microsoft device sign-in,</text>
+    <text x="20" y="94" font-size="11.5" fill="#6E635A">or an offline profile.</text>
+
+    <text x="224" y="42" font-size="10" letter-spacing="2.4" fill="#A65A2C">02 — INSTANCE</text>
+    <text x="224" y="76" font-size="11.5" fill="#1B1613">Version, loader and a RAM</text>
+    <text x="224" y="94" font-size="11.5" fill="#6E635A">budget you choose.</text>
+
+    <text x="428" y="42" font-size="10" letter-spacing="2.4" fill="#A65A2C">03 — CONTENT</text>
+    <text x="428" y="76" font-size="11.5" fill="#1B1613">Mods, shaders and skins</text>
+    <text x="428" y="94" font-size="11.5" fill="#6E635A">that match the build.</text>
+
+    <text x="632" y="42" font-size="10" letter-spacing="2.4" fill="#A65A2C">04 — LAUNCH</text>
+    <text x="632" y="76" font-size="11.5" fill="#1B1613">Preflight checks Java, the</text>
+    <text x="632" y="94" font-size="11.5" fill="#6E635A">account and the build.</text>
+  </g>
+</svg>

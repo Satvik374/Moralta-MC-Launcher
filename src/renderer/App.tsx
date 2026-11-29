@@ -1,0 +1,160 @@
+import { useEffect, useState } from 'react'
+import { useApp } from './store/app'
+import type { PageName } from './store/app'
+import Sidebar from './components/Sidebar'
+import TitleBar from './components/TitleBar'
+import Toasts from './components/Toasts'
+import Splash from './components/Splash'
+import ProgressDock from './components/ProgressDock'
+import OfflineGate from './components/OfflineGate'
+import Dashboard from './pages/Dashboard'
+import Instances from './pages/Instances'
+import InstanceDetail from './pages/InstanceDetail'
+import Browse from './pages/Browse'
+import Modpacks from './pages/Modpacks'
+import Worlds from './pages/Worlds'
+import Servers from './pages/Servers'
+import Skins from './pages/Skins'
+import Accounts from './pages/Accounts'
+import Performance from './pages/Performance'
+import Diagnostics from './pages/Diagnostics'
+import Assistant from './pages/Assistant'
+import Settings from './pages/Settings'
+import { startAmbient, stopAmbient } from './lib/ambient'
+import type { DownloadProgress } from '@shared/types'
+
+function Background({ mode }: { mode: string }): JSX.Element {
+  return (
+    <div className="bg-layer" aria-hidden>
+      {mode === 'minimal' ? (
+        <div className="bg-grid" />
+      ) : (
+        <>
+          <div className="bg-aurora">
+            <div className="bg-blob one" />
+            <div className="bg-blob two" />
+            <div className="bg-blob three" />
+          </div>
+          {mode === 'landscape' && <div className="bg-landscape" />}
+          <div className="bg-grid" />
+          <div className="bg-noise" />
+        </>
+      )}
+    </div>
+  )
+}
+
+const pageComponents: Record<PageName, () => JSX.Element> = {
+  home: Dashboard,
+  instances: Instances,
+  instance: InstanceDetail,
+  browse: Browse,
+  modpacks: Modpacks,
+  worlds: Worlds,
+  servers: Servers,
+  skins: Skins,
+  accounts: Accounts,
+  performance: Performance,
+  diagnostics: Diagnostics,
+  assistant: Assistant,
+  settings: Settings
+}
+
+export default function App(): JSX.Element {
+  const ready = useApp((s) => s.ready)
+  const page = useApp((s) => s.page)
+  const routeId = useApp((s) => s.routeId)
+  const settings = useApp((s) => s.settings)
+  const init = useApp((s) => s.init)
+  const setProgress = useApp((s) => s.setProgress)
+  const setLaunch = useApp((s) => s.setLaunch)
+  const refreshInstances = useApp((s) => s.refreshInstances)
+  const refreshAccounts = useApp((s) => s.refreshAccounts)
+  const toast = useApp((s) => s.toast)
+  // The boot choreography needs a floor to play against: init can finish in 80ms.
+  const [introDone, setIntroDone] = useState(false)
+  const [splashGone, setSplashGone] = useState(false)
+  const booted = ready && Boolean(settings)
+
+  useEffect(() => {
+    void init()
+  }, [init])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIntroDone(true), 1600)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    if (!booted || !introDone) return
+    const timer = window.setTimeout(() => setSplashGone(true), 240)
+    return () => window.clearTimeout(timer)
+  }, [booted, introDone])
+
+  useEffect(() => {
+    const offProgress = window.launcher.on('progress', (payload) => {
+      const progress = payload as DownloadProgress
+      setProgress(progress)
+      if (progress.error) {
+        toast(progress.error, 'error')
+        window.setTimeout(() => setProgress(null), 2200)
+      } else if (progress.done) {
+        window.setTimeout(() => setProgress(null), 2500)
+      }
+    })
+    const offExit = window.launcher.on('launch:exit', (payload) => {
+      const data = payload as { instanceId: string; code: number | null; error?: string }
+      setLaunch({ running: false })
+      setProgress(null)
+      void refreshInstances()
+      void refreshAccounts()
+      if (data.error) toast(data.error, 'error')
+      else if (data.code !== 0 && data.code !== null) {
+        toast('Minecraft closed unexpectedly — a crash report was created.', 'error')
+      }
+    })
+    return () => {
+      offProgress()
+      offExit()
+    }
+  }, [setProgress, setLaunch, refreshInstances, refreshAccounts, toast])
+
+  useEffect(() => {
+    const root = document.documentElement
+    if (!settings) return
+    root.dataset.theme = settings.theme
+    root.style.setProperty('--accent', settings.accent)
+    root.dataset.flat = String(settings.reduceTransparency)
+    root.classList.toggle('no-anim', !settings.animations)
+  }, [settings])
+
+  useEffect(() => {
+    if (!settings) return
+    if (settings.music) startAmbient()
+    else stopAmbient()
+  }, [settings?.music])
+
+  if (!booted || !settings || !introDone || !splashGone) {
+    return <Splash exiting={booted && introDone} />
+  }
+
+  const Page = pageComponents[page] ?? Dashboard
+
+  return (
+    <>
+      <Background mode={settings.background} />
+      <div className="app">
+        <Sidebar />
+        <div className="main">
+          <TitleBar />
+          <main className="content" key={`${page}-${routeId ?? ''}`}>
+            <Page />
+          </main>
+        </div>
+      </div>
+      <ProgressDock />
+      <OfflineGate />
+      <Toasts />
+    </>
+  )
+}

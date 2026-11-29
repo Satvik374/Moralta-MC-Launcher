@@ -1,0 +1,1024 @@
+import { useCallback, useEffect, useState } from 'react'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  FileText,
+  FolderOpen,
+  Gauge,
+  Globe2,
+  Loader2,
+  Package,
+  Play,
+  RefreshCw,
+  Save,
+  Square,
+  Trash2,
+  Upload
+} from 'lucide-react'
+import { useApp } from '@/store/app'
+import { api } from '@/lib/api'
+import type { StateReport } from '@/lib/api'
+import { Field, Modal, ProgressBar, Spinner, Toggle } from '@/components/ui'
+import Monitor from '@/components/Monitor'
+import { formatBytes, loaderLabel, playtime, relativeTime } from '@/lib/format'
+import type {
+  BackupInfo,
+  CompatibilityReport,
+  DependencyNode,
+  InstalledMod,
+  Instance,
+  JavaRuntime,
+  LogFile,
+  ModProfile,
+  WorldInfo
+} from '@shared/types'
+
+const tabs = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'mods', label: 'Mods' },
+  { id: 'worlds', label: 'Worlds' },
+  { id: 'performance', label: 'Performance' },
+  { id: 'logs', label: 'Logs' }
+] as const
+
+type TabId = (typeof tabs)[number]['id']
+
+export default function InstanceDetail(): JSX.Element {
+  const routeId = useApp((s) => s.routeId)
+  const instances = useApp((s) => s.instances)
+  const navigate = useApp((s) => s.navigate)
+  const toast = useApp((s) => s.toast)
+  const refreshInstances = useApp((s) => s.refreshInstances)
+  const setActiveInstance = useApp((s) => s.setActiveInstance)
+  const launch = useApp((s) => s.launch)
+  const launching = useApp((s) => s.launching)
+  const startLaunch = useApp((s) => s.startLaunch)
+  const stopGame = useApp((s) => s.stopGame)
+  const accounts = useApp((s) => s.accounts)
+  const [tab, setTab] = useState<TabId>('overview')
+  const [state, setState] = useState<StateReport | null>(null)
+  const instance = instances.find((i) => i.id === routeId)
+
+  useEffect(() => {
+    if (!instance) return
+    setActiveInstance(instance.id)
+    api.instances
+      .state(instance.id)
+      .then(setState)
+      .catch(() => undefined)
+  }, [instance?.id, setActiveInstance])
+
+  if (!instance) {
+    return (
+      <div className="page">
+        <p className="muted">Instance not found.</p>
+        <button className="btn mt-12" onClick={() => navigate('instances')}>
+          <ArrowLeft size={15} /> Back to instances
+        </button>
+      </div>
+    )
+  }
+
+  const running = launch.running && launch.instanceId === instance.id
+  const activeAccount = accounts.find((a) => a.active)
+
+  return (
+    <div className="page">
+      <button className="btn btn-ghost btn-sm mb-12" onClick={() => navigate('instances')}>
+        <ArrowLeft size={15} /> All instances
+      </button>
+
+      <div className="card card-pad row gap-20 wrap" style={{ alignItems: 'center' }}>
+        <div className="instance-art" style={{ background: instance.color, width: 72, height: 72, fontSize: 28 }}>
+          {instance.name.charAt(0).toUpperCase()}
+        </div>
+        <div className="grow min-w-0">
+          <h1 className="truncate">{instance.name}</h1>
+          <div className="row gap-8 wrap mt-8">
+            <span className="badge accent">{instance.mcVersion}</span>
+            <span className="badge">{loaderLabel(instance.loader)}</span>
+            {instance.loaderVersion && <span className="badge">{instance.loaderVersion}</span>}
+            <span className="badge">{state ? formatBytes(state.sizeBytes) : '…'}</span>
+            <span className="badge">{formatBytes(instance.maxRam * 1024 * 1024)} max RAM</span>
+            {running && <span className="badge green">Running</span>}
+          </div>
+        </div>
+        <div className="row gap-8">
+          {running ? (
+            <button className="play-button stop" onClick={() => void stopGame()}>
+              <Square size={16} /> Stop
+            </button>
+          ) : (
+            <button
+              className="play-button"
+              disabled={launching || launch.running}
+              onClick={() => void startLaunch(instance.id)}
+            >
+              <Play size={17} fill="currentColor" />{' '}
+              {launching ? 'Launching…' : activeAccount ? 'Play' : 'Play offline'}
+            </button>
+          )}
+          <button className="btn" onClick={() => void api.instances.openFolder(instance.id)}>
+            <FolderOpen size={15} /> Folder
+          </button>
+        </div>
+      </div>
+
+      <div className="tabs mt-24">
+        {tabs.map((entry) => (
+          <button
+            key={entry.id}
+            className={`tab ${tab === entry.id ? 'active' : ''}`}
+            onClick={() => setTab(entry.id)}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' && <Overview instance={instance} state={state} onRefresh={refreshInstances} />}
+      {tab === 'mods' && <ModsTab instance={instance} />}
+      {tab === 'worlds' && <WorldsTab instance={instance} />}
+      {tab === 'performance' && <PerformanceTab instance={instance} onSaved={refreshInstances} />}
+      {tab === 'logs' && <LogsTab instance={instance} />}
+    </div>
+  )
+}
+
+function Overview({
+  instance,
+  state,
+  onRefresh
+}: {
+  instance: Instance
+  state: StateReport | null
+  onRefresh: () => Promise<void>
+}): JSX.Element {
+  const toast = useApp((s) => s.toast)
+  const navigate = useApp((s) => s.navigate)
+  const [java, setJava] = useState<JavaRuntime[]>([])
+  const [busy, setBusy] = useState(false)
+  const [preflight, setPreflight] = useState<{ warnings: string[]; ready: boolean; java?: { major: number } } | null>(null)
+
+  useEffect(() => {
+    api.java.list().then(setJava).catch(() => undefined)
+    api.launch.preflight(instance.id).then(setPreflight).catch(() => undefined)
+  }, [instance.id])
+
+  const install = async (): Promise<void> => {
+    setBusy(true)
+    try {
+      await api.instances.install(instance.id)
+      toast('Game files installed', 'success')
+      await onRefresh()
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="col gap-16">
+      {preflight && preflight.warnings.length > 0 && (
+        <div className="card card-pad" style={{ borderColor: 'rgba(251,191,36,.35)' }}>
+          <div className="row gap-8 mb-8">
+            <AlertTriangle size={16} style={{ color: 'var(--amber)' }} />
+            <span className="strong">Before you launch</span>
+          </div>
+          <ul className="fix-list">
+            {preflight.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="stats-grid">
+        <div className="stat">
+          <div className="stat-label">Installed</div>
+          <div className="stat-value">{state?.installed ? 'Ready' : 'Not yet'}</div>
+          <div className="stat-note">{state?.installed ? 'All game files present' : 'Files download on first launch'}</div>
+        </div>
+        <div className="stat">
+          <div className="stat-label">Mods</div>
+          <div className="stat-value">{state?.mods ?? 0}</div>
+          <div className="stat-note">Jars in the mods folder</div>
+        </div>
+        <div className="stat">
+          <div className="stat-label">Worlds</div>
+          <div className="stat-value">{state?.worlds ?? 0}</div>
+          <div className="stat-note">Local singleplayer saves</div>
+        </div>
+        <div className="stat">
+          <div className="stat-label">Playtime</div>
+          <div className="stat-value">{playtime(instance.playTimeMs)}</div>
+          <div className="stat-note">Last played {relativeTime(instance.lastPlayed)}</div>
+        </div>
+      </div>
+
+      <div className="card card-pad col gap-12">
+        <div className="panel-title">Details</div>
+        <div className="row between small">
+          <span className="muted">Game directory</span>
+          <span className="mono tiny truncate" style={{ maxWidth: '60%' }}>
+            {instance.path}
+          </span>
+        </div>
+        <div className="row between small">
+          <span className="muted">Java runtime</span>
+          <span>
+            {instance.javaMajor ? `Java ${instance.javaMajor}` : preflight?.java ? `Java ${preflight.java.major}` : 'Auto'}
+            {java.length > 0 && <span className="muted tiny"> · {java.length} detected</span>}
+          </span>
+        </div>
+        <div className="row between small">
+          <span className="muted">Created</span>
+          <span>{new Date(instance.createdAt).toLocaleDateString()}</span>
+        </div>
+        <div className="divider" />
+        <div className="row gap-8 wrap">
+          <button className="btn btn-sm" disabled={busy} onClick={() => void install()}>
+            {busy ? <Spinner size={13} /> : <Download size={14} />} Reinstall / verify files
+          </button>
+          <button className="btn btn-sm" onClick={() => navigate('browse')}>
+            <Package size={14} /> Add mods
+          </button>
+          <button className="btn btn-sm" onClick={() => navigate('performance')}>
+            <Gauge size={14} /> Performance
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={async () => {
+              try {
+                const file = await api.modpacks.export(instance.id)
+                toast(`Modpack exported to ${file}`, 'success')
+              } catch (error) {
+                toast((error as Error).message, 'error')
+              }
+            }}
+          >
+            <Upload size={14} /> Export as modpack
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ModsTab({ instance }: { instance: Instance }): JSX.Element {
+  const toast = useApp((s) => s.toast)
+  const navigate = useApp((s) => s.navigate)
+  const [mods, setMods] = useState<InstalledMod[]>([])
+  const [compat, setCompat] = useState<CompatibilityReport | null>(null)
+  const [graph, setGraph] = useState<DependencyNode[]>([])
+  const [profiles, setProfiles] = useState<ModProfile[]>([])
+  const [profileId, setProfileId] = useState('')
+  const [modBackups, setModBackups] = useState<BackupInfo[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const list = await api.mods.installed(instance.id)
+      setMods(list)
+      const [report, nodes, savedProfiles, backups] = await Promise.all([
+        api.mods.compat(instance.id).catch(() => null),
+        api.mods.graph(instance.id).catch(() => [] as DependencyNode[]),
+        api.mods.profiles(instance.id).catch(() => [] as ModProfile[]),
+        api.mods.modBackups(instance.id).catch(() => [] as BackupInfo[])
+      ])
+      setCompat(report)
+      setGraph(nodes)
+      setProfiles(savedProfiles)
+      setModBackups(backups)
+      if (savedProfiles[0]) setProfileId((current) => current || savedProfiles[0].id)
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    } finally {
+      setLoading(false)
+    }
+  }, [instance.id, toast])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const checkUpdates = async (): Promise<void> => {
+    setBusy(true)
+    try {
+      const updated = await api.mods.updates(instance.id)
+      setMods(updated)
+      const pending = updated.filter((m) => m.updateAvailable)
+      toast(pending.length ? `${pending.length} update${pending.length > 1 ? 's' : ''} available` : 'All mods are up to date', 'success')
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="col gap-16">
+      <div className="row between wrap gap-8">
+        <div className="row gap-8">
+          <span className="badge">{mods.length} mods</span>
+          {compat?.healthy ? (
+            <span className="badge green">
+              <CheckCircle2 size={11} /> No conflicts detected
+            </span>
+          ) : (
+            compat && (
+              <span className="badge amber">
+                <AlertTriangle size={11} /> {compat.missing.length + compat.conflicts.length + compat.duplicateIds.length} issues
+              </span>
+            )
+          )}
+        </div>
+        <div className="row gap-8">
+          <button className="btn btn-sm" onClick={() => void load()}>
+            <RefreshCw size={13} /> Reload
+          </button>
+          <button className="btn btn-sm" disabled={busy} onClick={() => void checkUpdates()}>
+            {busy ? <Spinner size={13} /> : <Download size={13} />} Check updates
+          </button>
+          <button className="btn btn-primary btn-sm" onClick={() => navigate('browse')}>
+            <Package size={13} /> Get mods
+          </button>
+        </div>
+      </div>
+
+      {compat && !compat.healthy && (
+        <div className="card card-pad col gap-12">
+          <div className="panel-title">Compatibility report</div>
+          {compat.missing.map((item) => (
+            <div key={`${item.modId}-${item.requiredBy}`} className="row gap-8 small">
+              <AlertTriangle size={14} style={{ color: 'var(--amber)', flexShrink: 0 }} />
+              <span>
+                <span className="strong">{item.requiredBy}</span> requires <span className="mono">{item.modId}</span>, which is not installed.
+              </span>
+            </div>
+          ))}
+          {compat.duplicateIds.map((item) => (
+            <div key={item.modId} className="row gap-8 small">
+              <AlertTriangle size={14} style={{ color: 'var(--red)', flexShrink: 0 }} />
+              <span>
+                Duplicate mod ID <span className="mono">{item.modId}</span>: {item.files.join(', ')}
+              </span>
+            </div>
+          ))}
+          {compat.conflicts.map((item) => (
+            <div key={`${item.a}-${item.b}`} className="row gap-8 small">
+              <AlertTriangle size={14} style={{ color: 'var(--red)', flexShrink: 0 }} />
+              <span>
+                {/* deslop-ignore-next-line 15 — arrow glyph, not an emoji */}
+                {item.a} ↔ {item.b}: {item.reason}
+              </span>
+            </div>
+          ))}
+          {compat.loaderMismatch.map((item) => (
+            <div key={item} className="row gap-8 small">
+              <AlertTriangle size={14} style={{ color: 'var(--amber)', flexShrink: 0 }} />
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="card card-pad row gap-8 wrap">
+        <span className="strong small">Mod profiles</span>
+        <select
+          className="select"
+          style={{ width: 190 }}
+          value={profileId}
+          onChange={(event) => setProfileId(event.target.value)}
+        >
+          <option value="">{profiles.length ? 'Select a profile' : 'No saved profiles'}</option>
+          {profiles.map((profile) => (
+            <option key={profile.id} value={profile.id}>
+              {profile.name} ({profile.enabledFiles.length} on)
+            </option>
+          ))}
+        </select>
+        <button
+          className="btn btn-sm"
+          disabled={!profileId}
+          onClick={async () => {
+            try {
+              const changed = await api.mods.applyProfile(profileId)
+              toast(`Profile applied — ${changed} mod${changed === 1 ? '' : 's'} switched`, 'success')
+              await load()
+            } catch (error) {
+              toast((error as Error).message, 'error')
+            }
+          }}
+        >
+          Apply
+        </button>
+        <button
+          className="btn btn-sm"
+          onClick={async () => {
+            const name = window.prompt('Name this mod profile', `Profile ${profiles.length + 1}`)
+            if (!name) return
+            try {
+              const profile = await api.mods.saveProfile(instance.id, name)
+              setProfileId(profile.id)
+              await load()
+              toast('Mod profile saved', 'success')
+            } catch (error) {
+              toast((error as Error).message, 'error')
+            }
+          }}
+        >
+          Save current
+        </button>
+        <button
+          className="btn btn-sm btn-ghost"
+          disabled={!profileId}
+          onClick={async () => {
+            if (!profileId) return
+            await api.mods.deleteProfile(profileId)
+            setProfileId('')
+            await load()
+          }}
+        >
+          Delete
+        </button>
+        <span style={{ width: 1, height: 20, background: 'var(--border)' }} />
+        <button
+          className="btn btn-sm"
+          onClick={async () => {
+            try {
+              await api.mods.backup(instance.id)
+              toast('Mods folder backed up', 'success')
+              await load()
+            } catch (error) {
+              toast((error as Error).message, 'error')
+            }
+          }}
+        >
+          <Save size={13} /> Backup mods
+        </button>
+        <button
+          className="btn btn-sm"
+          disabled={!modBackups[0]}
+          onClick={async () => {
+            if (!modBackups[0]) return
+            if (!window.confirm('Restore the newest mods backup? Current mods are replaced.')) return
+            try {
+              await api.mods.restore(instance.id, modBackups[0].id)
+              toast('Mods restored', 'success')
+              await load()
+            } catch (error) {
+              toast((error as Error).message, 'error')
+            }
+          }}
+        >
+          Restore mods
+        </button>
+      </div>
+
+      <div className="card">
+        {loading ? (
+          <div className="row gap-8 muted small" style={{ padding: 24 }}>
+            <Spinner size={15} /> Scanning mods folder…
+          </div>
+        ) : mods.length === 0 ? (
+          <div className="empty" style={{ border: 0 }}>
+            <h3>No mods installed</h3>
+            <p className="muted">Browse Modrinth and CurseForge without leaving the launcher.</p>
+            <button className="btn btn-primary mt-8" onClick={() => navigate('browse')}>
+              <Package size={14} /> Browse mods
+            </button>
+          </div>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th style={{ width: 44 }}>On</th>
+                <th>Mod</th>
+                <th>Version</th>
+                <th>Loader</th>
+                <th style={{ width: 180 }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mods.map((mod) => (
+                <tr key={mod.fileName}>
+                  <td>
+                    <Toggle
+                      checked={mod.enabled}
+                      label={`Enable ${mod.name}`}
+                      onChange={async (value) => {
+                        try {
+                          await api.mods.toggle(instance.id, mod.fileName, value)
+                          await load()
+                        } catch (error) {
+                          toast((error as Error).message, 'error')
+                        }
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <div className="row gap-8">
+                      {mod.icon ? (
+                        <img src={mod.icon} alt="" style={{ width: 26, height: 26, borderRadius: 6 }} />
+                      ) : (
+                        <div className="browse-icon" style={{ width: 26, height: 26, borderRadius: 6 }}>
+                          <Package size={13} />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="strong truncate" style={{ maxWidth: 320 }}>
+                          {mod.name}
+                        </div>
+                        <div className="muted tiny truncate" style={{ maxWidth: 320 }}>
+                          {mod.description || mod.modId}
+                        </div>
+                      </div>
+                      {mod.updateAvailable && <span className="badge amber">Update {mod.updateAvailable}</span>}
+                    </div>
+                  </td>
+                  <td className="muted small">{mod.version}</td>
+                  <td>
+                    <span className="badge">{mod.loader}</span>
+                  </td>
+                  <td>
+                    <div className="row gap-4">
+                      {mod.updateAvailable && (
+                        <button
+                          className="btn btn-sm btn-soft"
+                          onClick={async () => {
+                            try {
+                              await api.mods.update(instance.id, mod.fileName)
+                              toast(`${mod.name} updated`, 'success')
+                              await load()
+                            } catch (error) {
+                              toast((error as Error).message, 'error')
+                            }
+                          }}
+                        >
+                          Update
+                        </button>
+                      )}
+                      <button
+                        className="icon-btn danger"
+                        title="Delete mod"
+                        onClick={async () => {
+                          if (!window.confirm(`Delete ${mod.fileName}?`)) return
+                          await api.mods.remove(instance.id, mod.fileName)
+                          await load()
+                        }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {graph.length > 0 && (
+        <div className="card card-pad">
+          <div className="panel-title">Dependency graph</div>
+          <div className="col gap-8">
+            {graph.slice(0, 40).map((node) => (
+              <div key={node.id} className="row gap-8 wrap small">
+                <span className={`badge ${node.missing ? 'red' : 'accent'}`}>{node.name}</span>
+                <span className="muted tiny">{node.version}</span>
+                {node.children.length > 0 && <span className="muted tiny">→</span>}
+                {node.children.map((child) => (
+                  <span key={child} className="chip">
+                    {child}
+                  </span>
+                ))}
+                {node.missing && <span className="badge red">missing dependency</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function WorldsTab({ instance }: { instance: Instance }): JSX.Element {
+  const toast = useApp((s) => s.toast)
+  const [worlds, setWorlds] = useState<WorldInfo[]>([])
+  const [backups, setBackups] = useState<BackupInfo[]>([])
+
+  const load = useCallback(async () => {
+    try {
+      const [list, all] = await Promise.all([api.worlds.list(instance.id), api.worlds.backups()])
+      setWorlds(list)
+      setBackups(all.filter((b) => b.instanceId === instance.id))
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
+  }, [instance.id, toast])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  return (
+    <div className="col gap-16">
+      <div className="row between wrap gap-8">
+        <span className="badge">{worlds.length} worlds</span>
+        <div className="row gap-8">
+          <button
+            className="btn btn-sm"
+            onClick={async () => {
+              try {
+                await api.worlds.backup(instance.id)
+                toast('Worlds backed up', 'success')
+                await load()
+              } catch (error) {
+                toast((error as Error).message, 'error')
+              }
+            }}
+          >
+            <Save size={13} /> Backup all worlds
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={async () => {
+              const imported = await api.worlds.import(instance.id)
+              if (imported) {
+                toast('World imported', 'success')
+                await load()
+              }
+            }}
+          >
+            <Upload size={13} /> Import world
+          </button>
+        </div>
+      </div>
+
+      {worlds.length === 0 ? (
+        <div className="empty">
+          <Globe2 size={22} />
+          <h3>No worlds yet</h3>
+          <p className="muted">Create a world in-game, or import a save folder or zip.</p>
+        </div>
+      ) : (
+        <div className="col gap-12">
+          {worlds.map((world) => {
+            const worldBackups = backups.filter((b) => b.worldFolder === world.folder)
+            return (
+              <div key={world.folder} className="card world-card">
+                <div className="world-thumb">
+                  <Globe2 size={22} />
+                </div>
+                <div className="grow min-w-0">
+                  <div className="strong truncate">{world.name}</div>
+                  <div className="row gap-8 wrap mt-4">
+                    <span className="badge">{formatBytes(world.sizeBytes)}</span>
+                    {world.version && <span className="badge">{world.version}</span>}
+                    <span className="badge">{world.gameType}</span>
+                    <span className="badge">{world.difficulty}</span>
+                    {world.hardcore && <span className="badge red">Hardcore</span>}
+                  </div>
+                  <div className="muted tiny mt-4">
+                    Seed: {world.seed ?? 'hidden'} · Last played {relativeTime(world.lastPlayed)}
+                  </div>
+                </div>
+                <div className="row gap-4 wrap">
+                  <button
+                    className="btn btn-sm"
+                    onClick={async () => {
+                      try {
+                        await api.worlds.backup(instance.id, world.folder)
+                        toast(`${world.name} backed up`, 'success')
+                        await load()
+                      } catch (error) {
+                        toast((error as Error).message, 'error')
+                      }
+                    }}
+                  >
+                    Backup
+                  </button>
+                  {worldBackups[0] && (
+                    <button
+                      className="btn btn-sm"
+                      onClick={async () => {
+                        if (!window.confirm('Restore the latest backup? The current world is backed up first.')) return
+                        try {
+                          await api.worlds.restore(instance.id, worldBackups[0].id)
+                          toast('World restored', 'success')
+                          await load()
+                        } catch (error) {
+                          toast((error as Error).message, 'error')
+                        }
+                      }}
+                    >
+                      Restore
+                    </button>
+                  )}
+                  <button
+                    className="btn btn-sm"
+                    onClick={async () => {
+                      const name = window.prompt('New world name', world.name)
+                      if (!name) return
+                      try {
+                        await api.worlds.rename(instance.id, world.folder, name)
+                        await load()
+                      } catch (error) {
+                        toast((error as Error).message, 'error')
+                      }
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    className="btn btn-sm"
+                    onClick={async () => {
+                      try {
+                        await api.worlds.duplicate(instance.id, world.folder)
+                        toast('World duplicated', 'success')
+                        await load()
+                      } catch (error) {
+                        toast((error as Error).message, 'error')
+                      }
+                    }}
+                  >
+                    Copy
+                  </button>
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => void api.worlds.export(instance.id, world.folder)}
+                  >
+                    Export
+                  </button>
+                  <button
+                    className="icon-btn danger"
+                    onClick={async () => {
+                      if (!window.confirm(`Delete "${world.name}" permanently?`)) return
+                      await api.worlds.remove(instance.id, world.folder)
+                      await load()
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {backups.length > 0 && (
+        <div className="card">
+          <div className="card-pad" style={{ paddingBottom: 0 }}>
+            <div className="panel-title">World backups</div>
+          </div>
+          <div className="list">
+            {backups.slice(0, 10).map((backup) => (
+              <div key={backup.id} className="list-row">
+                <FileText size={15} className="muted" />
+                <div className="grow min-w-0">
+                  <div className="small truncate">{backup.label ?? 'manual'} · {backup.worldFolder}</div>
+                  <div className="muted tiny">
+                    {new Date(backup.createdAt).toLocaleString()} · {formatBytes(backup.sizeBytes)}
+                  </div>
+                </div>
+                <button
+                  className="btn btn-sm"
+                  onClick={async () => {
+                    if (!window.confirm('Restore this backup?')) return
+                    try {
+                      await api.worlds.restore(instance.id, backup.id)
+                      toast('Backup restored', 'success')
+                    } catch (error) {
+                      toast((error as Error).message, 'error')
+                    }
+                  }}
+                >
+                  Restore
+                </button>
+                <button
+                  className="icon-btn danger"
+                  onClick={async () => {
+                    await api.worlds.deleteBackup(backup.id)
+                    await load()
+                  }}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PerformanceTab({ instance, onSaved }: { instance: Instance; onSaved: () => Promise<void> }): JSX.Element {
+  const toast = useApp((s) => s.toast)
+  const [maxRam, setMaxRam] = useState(instance.maxRam)
+  const [javaArgs, setJavaArgs] = useState(instance.javaArgs ?? '')
+  const [saving, setSaving] = useState(false)
+  const [profiles, setProfiles] = useState<{ id: string; name: string; description: string; ram: number; score: number }[]>([])
+  const [applying, setApplying] = useState('')
+
+  useEffect(() => {
+    api.performance.profiles().then(setProfiles).catch(() => undefined)
+  }, [])
+
+  return (
+    <div className="col gap-16">
+      <div className="card card-pad col gap-16">
+        <div className="panel-title">Memory &amp; arguments</div>
+        <Field label={`Maximum RAM — ${maxRam} MB`} hint="Leave headroom for the operating system. 4–6 GB is enough for most modpacks.">
+          <input
+            type="range"
+            min={1024}
+            max={32768}
+            step={512}
+            value={maxRam}
+            style={{ ['--fill' as string]: `${((maxRam - 1024) / (32768 - 1024)) * 100}%` }}
+            onChange={(event) => setMaxRam(Number(event.target.value))}
+          />
+        </Field>
+        <Field label="JVM arguments" hint="Applied on top of the launcher defaults">
+          <textarea className="textarea mono" style={{ fontSize: 11.5 }} value={javaArgs} onChange={(event) => setJavaArgs(event.target.value)} />
+        </Field>
+        <div className="row gap-8">
+          <button
+            className="btn btn-primary"
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true)
+              try {
+                await api.instances.update(instance.id, { maxRam, javaArgs })
+                toast('Instance settings saved', 'success')
+                await onSaved()
+              } catch (error) {
+                toast((error as Error).message, 'error')
+              } finally {
+                setSaving(false)
+              }
+            }}
+          >
+            {saving ? <Spinner size={14} /> : <Save size={14} />} Save
+          </button>
+        </div>
+      </div>
+
+      <div className="col gap-12">
+        <h2>Optimisation profiles</h2>
+        <div className="card-grid">
+          {profiles.map((profile) => (
+            <div key={profile.id} className="card profile-card">
+              <div className="row between">
+                <span className="strong">{profile.name}</span>
+                <span className="badge accent">{profile.ram} MB</span>
+              </div>
+              <p className="muted small grow">{profile.description}</p>
+              <button
+                className="btn btn-sm btn-soft"
+                disabled={applying === profile.id}
+                onClick={async () => {
+                  setApplying(profile.id)
+                  try {
+                    const result = await api.performance.apply(instance.id, profile.id)
+                    toast(
+                      result.installed.length
+                        ? `Installed ${result.installed.length} optimisation mods`
+                        : 'Profile applied',
+                      'success'
+                    )
+                    if (result.warnings.length) toast(result.warnings[0], 'info')
+                    setMaxRam(profile.ram)
+                    await onSaved()
+                  } catch (error) {
+                    toast((error as Error).message, 'error')
+                  } finally {
+                    setApplying('')
+                  }
+                }}
+              >
+                {applying === profile.id ? <Spinner size={13} /> : <Gauge size={13} />} Apply profile
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <Monitor />
+    </div>
+  )
+}
+
+function LogsTab({ instance }: { instance: Instance }): JSX.Element {
+  const toast = useApp((s) => s.toast)
+  const navigate = useApp((s) => s.navigate)
+  const [logs, setLogs] = useState<LogFile[]>([])
+  const [content, setContent] = useState('')
+  const [active, setActive] = useState<string>('')
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    try {
+      const list = await api.logs.list(instance.id)
+      setLogs(list)
+      if (list[0]) {
+        setActive(list[0].path)
+        setContent(await api.logs.read(list[0].path))
+      }
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
+  }, [instance.id, toast])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  return (
+    <div className="col gap-16">
+      <div className="row between wrap gap-8">
+        <div className="row gap-8">
+          <select
+            className="select"
+            style={{ width: 320 }}
+            value={active}
+            onChange={async (event) => {
+              setActive(event.target.value)
+              setContent(await api.logs.read(event.target.value))
+            }}
+          >
+            {logs.map((log) => (
+              <option key={log.path} value={log.path}>
+                {log.name} · {formatBytes(log.sizeBytes)}
+              </option>
+            ))}
+          </select>
+          <button className="btn btn-sm" onClick={() => void load()}>
+            <RefreshCw size={13} /> Refresh
+          </button>
+        </div>
+        <div className="row gap-8">
+          <button
+            className="btn btn-sm"
+            disabled={!active}
+            onClick={async () => {
+              await navigator.clipboard.writeText(content)
+              toast('Log copied to clipboard', 'success')
+            }}
+          >
+            Copy log
+          </button>
+          <button
+            className="btn btn-sm"
+            disabled={!active || busy}
+            onClick={async () => {
+              setBusy(true)
+              try {
+                const entry = await api.diagnostics.analyzeLog(active, instance.id)
+                toast(entry.headline, 'info')
+                navigate('diagnostics')
+              } catch (error) {
+                toast((error as Error).message, 'error')
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            {busy ? <Spinner size={13} /> : <AlertTriangle size={13} />} Analyse
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={async () => {
+              try {
+                await api.diagnostics.export(instance.id)
+                toast('Diagnostic report created', 'success')
+              } catch (error) {
+                toast((error as Error).message, 'error')
+              }
+            }}
+          >
+            <Download size={13} /> Export report
+          </button>
+        </div>
+      </div>
+
+      {logs.length === 0 ? (
+        <div className="empty">
+          <Loader2 size={20} />
+          <h3>No logs yet</h3>
+          <p className="muted">Launch the game once and logs will appear here.</p>
+        </div>
+      ) : (
+        <pre className="log-viewer">{content || 'Log is empty.'}</pre>
+      )}
+    </div>
+  )
+}

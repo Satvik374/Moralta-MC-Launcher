@@ -1,0 +1,183 @@
+import { create } from 'zustand'
+import { api } from '@/lib/api'
+import type {
+  Account,
+  DownloadProgress,
+  Instance,
+  LaunchStatus,
+  NewsItem,
+  Settings,
+  SettingsPatch,
+  SystemInfo,
+  SystemStats
+} from '@shared/types'
+
+export type PageName =
+  | 'home'
+  | 'instances'
+  | 'instance'
+  | 'browse'
+  | 'modpacks'
+  | 'worlds'
+  | 'servers'
+  | 'skins'
+  | 'accounts'
+  | 'performance'
+  | 'diagnostics'
+  | 'assistant'
+  | 'settings'
+
+export interface ToastItem {
+  id: string
+  message: string
+  kind: 'info' | 'success' | 'error'
+}
+
+interface AppState {
+  ready: boolean
+  page: PageName
+  routeId?: string
+  settings: Settings | null
+  instances: Instance[]
+  accounts: Account[]
+  system: SystemInfo | null
+  stats: SystemStats | null
+  news: NewsItem[]
+  launch: LaunchStatus
+  progress: DownloadProgress | null
+  toasts: ToastItem[]
+  activeInstanceId?: string
+  launching: boolean
+  pendingLaunch: { instanceId: string; server?: string } | null
+  init: () => Promise<void>
+  navigate: (page: PageName, id?: string) => void
+  setActiveInstance: (id: string) => void
+  refreshInstances: () => Promise<void>
+  refreshAccounts: () => Promise<void>
+  patchSettings: (patch: SettingsPatch) => Promise<void>
+  toast: (message: string, kind?: ToastItem['kind']) => void
+  dismissToast: (id: string) => void
+  setProgress: (progress: DownloadProgress | null) => void
+  setLaunch: (status: LaunchStatus) => void
+  startLaunch: (id: string, server?: string) => Promise<void>
+  cancelPendingLaunch: () => void
+  stopGame: () => Promise<void>
+  refreshStats: () => Promise<void>
+}
+
+export const useApp = create<AppState>((set, get) => ({
+  ready: false,
+  page: 'home',
+  settings: null,
+  instances: [],
+  accounts: [],
+  system: null,
+  stats: null,
+  news: [],
+  launch: { running: false },
+  progress: null,
+  toasts: [],
+  launching: false,
+  pendingLaunch: null,
+
+  init: async () => {
+    try {
+      const [settings, instances, accounts, system, launch, news] = await Promise.all([
+        api.settings.get(),
+        api.instances.list(),
+        api.accounts.list(),
+        api.system.info(),
+        api.launch.status(),
+        api.news.list().catch(() => [] as NewsItem[])
+      ])
+      const activeInstanceId =
+        instances.find((i) => i.id === settings.lastInstanceId)?.id ?? instances[0]?.id
+      set({ settings, instances, accounts, system, launch, news, activeInstanceId })
+      void get().refreshStats()
+    } catch (error) {
+      get().toast((error as Error).message, 'error')
+    } finally {
+      set({ ready: true })
+    }
+  },
+
+  navigate: (page, id) => set({ page, routeId: id }),
+
+  setActiveInstance: (id) => {
+    set({ activeInstanceId: id })
+    void api.settings.update({ lastInstanceId: id }).catch(() => undefined)
+  },
+
+  refreshInstances: async () => {
+    const instances = await api.instances.list()
+    const current = get().activeInstanceId
+    set({
+      instances,
+      activeInstanceId: instances.some((i) => i.id === current) ? current : instances[0]?.id
+    })
+  },
+
+  refreshAccounts: async () => {
+    set({ accounts: await api.accounts.list() })
+  },
+
+  patchSettings: async (patch) => {
+    const previous = get().settings
+    if (previous) set({ settings: { ...previous, ...patch } })
+    try {
+      const settings = await api.settings.update(patch)
+      set({ settings })
+    } catch (error) {
+      if (previous) set({ settings: previous })
+      get().toast((error as Error).message, 'error')
+    }
+  },
+
+  toast: (message, kind = 'info') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    set({ toasts: [...get().toasts, { id, message, kind }] })
+    window.setTimeout(() => get().dismissToast(id), kind === 'error' ? 9000 : 4500)
+  },
+
+  dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
+
+  setProgress: (progress) => set({ progress }),
+
+  setLaunch: (status) => set({ launch: status }),
+
+  startLaunch: async (id, server) => {
+    if (get().launching) return
+    // Every launch path funnels through here: without an account we collect the
+    // username first (OfflineGate) instead of failing with "No account selected".
+    if (!get().accounts.some((account) => account.active)) {
+      set({ pendingLaunch: { instanceId: id, server } })
+      return
+    }
+    set({ launching: true })
+    try {
+      const status = await api.launch.start(id, server)
+      set({ launch: status, launching: false })
+      get().toast('Launching Minecraft…', 'success')
+      await get().refreshInstances()
+    } catch (error) {
+      set({ launching: false })
+      get().toast((error as Error).message, 'error')
+    }
+  },
+
+  cancelPendingLaunch: () => set({ pendingLaunch: null }),
+
+  stopGame: async () => {
+    await api.launch.stop()
+    set({ launch: { running: false } })
+  },
+
+  refreshStats: async () => {
+    try {
+      const stats = await api.system.stats()
+      set({ stats })
+    } catch {
+      /* stats are best effort */
+    }
+  }
+}))
