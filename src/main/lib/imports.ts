@@ -85,6 +85,15 @@ function launcherSpecs(): LauncherSpec[] {
       dirs: [path.join(win ? appData() : shared, 'ATLauncher', 'instances')]
     },
     {
+      id: 'sklauncher',
+      name: 'SKLauncher',
+      // 4.0 moved instances out of .minecraft into the launcher's own folder.
+      // 3.2 keeps everything in .minecraft, which the Minecraft Launcher entry covers.
+      dirs: [
+        win ? path.join(appData(), '.sklauncher', 'instances') : mac ? path.join(appSupport(), 'sklauncher', 'instances') : path.join(home(), '.sklauncher', 'instances')
+      ]
+    },
+    {
       id: 'gdlauncher',
       name: 'GDLauncher',
       dirs: [
@@ -208,7 +217,7 @@ function readString(source: Record<string, unknown>, keys: string[]): string | u
   return undefined
 }
 
-function readInstanceMeta(dir: string): InstanceMeta {
+function readInstanceMeta(dir: string, gameDir: string = dir): InstanceMeta {
   const meta: InstanceMeta = {}
 
   const mmcPack = readJson<{ components?: { uid?: string; version?: string }[] } | null>(
@@ -264,7 +273,8 @@ function readInstanceMeta(dir: string): InstanceMeta {
     }
   }
 
-  if (!meta.loader) meta.loader = guessLoaderFromJars(dir) ?? 'vanilla'
+  // Wrapped instances keep mods in the game folder, metadata beside it.
+  if (!meta.loader) meta.loader = guessLoaderFromJars(dir) ?? guessLoaderFromJars(gameDir) ?? 'vanilla'
   return meta
 }
 
@@ -294,8 +304,22 @@ function guessLoaderFromJars(dir: string): LoaderKind | undefined {
   return undefined
 }
 
-function inspectInstance(dir: string, name: string): DetectedImportInstance {
-  const meta = readInstanceMeta(dir)
+/**
+ * Launchers that wrap their game folder keep it beside the metadata (SKLauncher 4.0,
+ * GDLauncher's `instance/`). Accept the instance folder itself or a nested game dir.
+ */
+function resolveGameDir(dir: string): string | undefined {
+  if (looksLikeGameDir(dir)) return dir
+  for (const nested of ['minecraft', 'instance', '.minecraft']) {
+    const candidate = path.join(dir, nested)
+    if (fs.existsSync(candidate) && looksLikeGameDir(candidate)) return candidate
+  }
+  return undefined
+}
+
+function inspectInstance(gameDir: string, name: string, metaDir: string = gameDir): DetectedImportInstance {
+  const dir = gameDir
+  const meta = readInstanceMeta(metaDir, gameDir)
   const mods = countEntries(path.join(dir, 'mods'), (entry) => entry.isFile() && /\.jar(\.disabled)?$/i.test(entry.name))
   const resourcepacks = countPacks(path.join(dir, 'resourcepacks'))
   const shaderpacks = countPacks(path.join(dir, 'shaderpacks'))
@@ -326,9 +350,10 @@ export function detectLaunchers(): DetectedLauncher[] {
       if (root.kind === 'single') {
         if (looksLikeGameDir(root.dir)) found = [inspectInstance(root.dir, 'Default profile')]
       } else {
-        found = subdirectories(root.dir)
-          .filter(looksLikeGameDir)
-          .map((dir) => inspectInstance(dir, path.basename(dir)))
+        found = subdirectories(root.dir).flatMap((folder) => {
+          const gameDir = resolveGameDir(folder)
+          return gameDir ? [inspectInstance(gameDir, path.basename(folder), folder)] : []
+        })
       }
       if (!found.length) continue
       detected.push({
@@ -378,13 +403,24 @@ function planCopy(from: string, to: string, out: PlannedFile[]): void {
   }
 }
 
-async function newestRelease(): Promise<string> {
+async function releaseVersions(): Promise<string[]> {
   try {
-    const versions = await listMcVersions(false)
-    return versions[0]?.id ?? '1.21.4'
+    return (await listMcVersions(false)).map((version) => version.id)
   } catch {
-    return '1.21.4'
+    return []
   }
+}
+
+/**
+ * Some launchers (SKLauncher 4.0 among them) keep no version metadata next to an
+ * instance, but players name profiles after the version — "Fabric 1.21.1" — so read
+ * a recognised version out of the name before assuming the newest release.
+ */
+function versionFromName(name: string, known: Set<string>): string | undefined {
+  for (const candidate of name.match(/\d+\.\d+(?:\.\d+)?/g) ?? []) {
+    if (known.has(candidate)) return candidate
+  }
+  return undefined
 }
 
 function uniqueName(base: string, taken: Set<string>): string {
@@ -451,7 +487,9 @@ export async function runImport(launcherId: string): Promise<ImportResult> {
   const launcher = detectLaunchers().find((candidate) => candidate.id === launcherId)
   if (!launcher) throw new Error('That launcher is no longer detected on this PC. Rescan and try again.')
 
-  const fallbackVersion = await newestRelease()
+  const releases = await releaseVersions()
+  const knownVersions = new Set(releases)
+  const fallbackVersion = releases[0] ?? '1.21.4'
   const taken = new Set(instances().map((instance) => instance.name.toLowerCase()))
   const progressId = `import:${Date.now()}`
   const imported: ImportedInstanceSummary[] = []
@@ -461,7 +499,8 @@ export async function runImport(launcherId: string): Promise<ImportResult> {
 
   for (const [index, source] of launcher.instances.entries()) {
     const name = uniqueName(source.name, taken)
-    const mcVersion = source.mcVersion ?? fallbackVersion
+    const namedVersion = source.mcVersion ? undefined : versionFromName(source.name, knownVersions)
+    const mcVersion = source.mcVersion ?? namedVersion ?? fallbackVersion
     let created: Instance
     try {
       created = await createInstance({
@@ -485,7 +524,11 @@ export async function runImport(launcherId: string): Promise<ImportResult> {
       warnings.push(`${source.name}: ${result.failed.length} file(s) could not be copied (${result.failed[0]})`)
     }
     if (!source.mcVersion) {
-      warnings.push(`${source.name}: no version metadata found, imported as Minecraft ${mcVersion}. Set the version on the instance if that is wrong.`)
+      warnings.push(
+        namedVersion
+          ? `${source.name}: no version metadata found, read Minecraft ${namedVersion} from the instance name.`
+          : `${source.name}: no version metadata found, imported as Minecraft ${mcVersion}. Set the version on the instance if that is wrong.`
+      )
     }
     totalBytes += result.bytes
     imported.push({
@@ -497,7 +540,7 @@ export async function runImport(launcherId: string): Promise<ImportResult> {
       resourcepacks: source.counts.resourcepacks,
       shaderpacks: source.counts.shaderpacks,
       sizeBytes: result.bytes,
-      guessedVersion: !source.mcVersion
+      guessedVersion: !source.mcVersion && Boolean(namedVersion)
     })
   }
 

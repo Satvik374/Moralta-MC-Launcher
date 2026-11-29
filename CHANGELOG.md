@@ -10,8 +10,11 @@ All notable changes to Moralta are recorded here. The format follows
 
 - **Import from another launcher** — the first launch offers to bring existing
   Minecraft data over. Moralta detects the Minecraft Launcher, Prism, PolyMC,
-  MultiMC, ATLauncher, GDLauncher, the Modrinth App, CurseForge and Technic, and
-  shows each instance with its Minecraft version, loader and mod count.
+  MultiMC, ATLauncher, GDLauncher,   the Modrinth App, CurseForge, Technic and SKLauncher, and shows each instance
+  with its Minecraft version, loader and mod count.
+  - Profiles whose game folder sits inside the instance folder (SKLauncher,
+    GDLauncher) are resolved, and a version is read from the profile name when a
+    launcher stores no metadata for it.
   Importing creates a Moralta instance per profile and copies its settings
   (`options.txt`, `optionsof.txt`, `optionsshaders.txt`, `servers.dat`), mods,
   resource packs, shader packs and mod configs. Worlds, screenshots and the
