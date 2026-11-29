@@ -4,6 +4,21 @@ All notable changes to Moralta are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Import from another launcher** — the first launch offers to bring existing
+  Minecraft data over. Moralta detects the Minecraft Launcher, Prism, PolyMC,
+  MultiMC, ATLauncher, GDLauncher, the Modrinth App, CurseForge and Technic, and
+  shows each instance with its Minecraft version, loader and mod count.
+  Importing creates a Moralta instance per profile and copies its settings
+  (`options.txt`, `optionsof.txt`, `optionsshaders.txt`, `servers.dat`), mods,
+  resource packs, shader packs and mod configs. Worlds, screenshots and the
+  source installation are never touched.
+- `import:detect` and `import:run` IPC channels, and an `importOffered` setting so
+  the prompt appears once.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added

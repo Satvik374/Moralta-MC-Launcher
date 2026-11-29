@@ -11,6 +11,8 @@ import type {
   CreateInstanceInput,
   CrashEntry,
   DependencyNode,
+  DetectedLauncher,
+  ImportResult,
   DownloadProgress,
   InstallRequest,
   InstallResult,
@@ -164,6 +166,10 @@ export const api = {
     lan: () => call<{ motd: string; address: string }[]>('servers:lan'),
     import: (instanceId: string) => call<ServerEntry[]>('servers:import', instanceId),
     sync: (instanceId: string) => call<boolean>('servers:sync', instanceId)
+  },
+  imports: {
+    detect: () => call<DetectedLauncher[]>('import:detect'),
+    run: (launcherId: string) => call<ImportResult>('import:run', launcherId)
   },
   bot: {
     start: (input: BotConnectInput) => call<BotStatus>('bot:start', input),

@@ -61,6 +61,13 @@ The interface is built to stay quiet: warm charcoal surfaces, copper accents, ha
 </picture>
 
 <details>
+<summary><strong>How does importing from another launcher work?</strong></summary>
+
+On first launch Moralta looks for the Minecraft Launcher (`.minecraft`), Prism, PolyMC, MultiMC, ATLauncher, GDLauncher, the Modrinth App, CurseForge and Technic, and lists what it finds with the version and loader of each instance. Importing copies each instance's `mods`, `resourcepacks`, `shaderpacks`, `config`, `options.txt` and `servers.dat` into a new Moralta instance; worlds, screenshots and the original files are left alone. Version and loader come from the launcher's own metadata (`mmc-pack.json`, `minecraftinstance.json`, `profile.json`), falling back to the first jar's loader markers — if nothing is found, the newest release is assumed and the summary says so. See `src/main/lib/imports.ts`.
+
+</details>
+
+<details>
 <summary><strong>Which loaders are supported, exactly?</strong></summary>
 
 `vanilla`, `fabric`, `quilt`, `forge`, `neoforge` and `optifine`, each with its own loader version list pulled per Minecraft version from `src/main/lib/installer.ts`. Forge and NeoForge get their profile JSON rewritten into the launcher's own version chain so arguments and libraries match what the game expects.

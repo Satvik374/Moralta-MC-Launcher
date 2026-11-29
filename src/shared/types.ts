@@ -103,9 +103,57 @@ export interface Settings {
   dashboardSections: string[]
   sidebarOrder: string[]
   lastInstanceId?: string
+  /** Set once the first-run "Import Minecraft data" prompt has been shown. */
+  importOffered?: boolean
 }
 
 export type SettingsPatch = Partial<Settings>
+
+/* ------------------------- importing other launchers ------------------------- */
+
+export interface DetectedImportInstance {
+  /** Stable key within its launcher (the folder name). */
+  key: string
+  name: string
+  sourcePath: string
+  mcVersion?: string
+  loader: LoaderKind
+  loaderVersion?: string
+  counts: { mods: number; resourcepacks: number; shaderpacks: number; configs: number }
+  sizeBytes: number
+}
+
+export interface DetectedLauncher {
+  id: string
+  name: string
+  path: string
+  /** Instance-based launchers hold many profiles; vanilla-style launchers hold one game folder. */
+  kind: 'instance-based' | 'single'
+  instances: DetectedImportInstance[]
+  totalBytes: number
+}
+
+export interface ImportedInstanceSummary {
+  id: string
+  name: string
+  mcVersion: string
+  loader: LoaderKind
+  mods: number
+  resourcepacks: number
+  shaderpacks: number
+  sizeBytes: number
+  /** The source had no version metadata, so the newest release was assumed. */
+  guessedVersion?: boolean
+}
+
+export interface ImportResult {
+  launcherId: string
+  launcherName: string
+  instances: ImportedInstanceSummary[]
+  warnings: string[]
+  skipped: { instance: string; reason: string }[]
+  sizeBytes: number
+}
 
 export interface ModDependency {
   id: string

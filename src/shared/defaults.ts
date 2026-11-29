@@ -43,5 +43,6 @@ export const defaultSettings: Settings = {
   aiModel: 'gpt-5',
   curseforgeEnabled: false,
   dashboardSections: ['hero', 'recent', 'news', 'servers', 'stats'],
-  sidebarOrder: ['home', 'instances', 'browse', 'modpacks', 'worlds', 'servers', 'skins', 'accounts', 'performance', 'diagnostics', 'assistant', 'settings']
+  sidebarOrder: ['home', 'instances', 'browse', 'modpacks', 'worlds', 'servers', 'skins', 'accounts', 'performance', 'diagnostics', 'assistant', 'settings'],
+  importOffered: false
 }
