@@ -89,11 +89,13 @@ import {
   installBrowsedSkin
 } from './lib/skins'
 import { listLogs, readLog } from './lib/logs'
+import { botStatus, startBot, stopBot } from './lib/bot-viewer'
 import { fetchNews } from './lib/news'
 import { systemInfo, systemStats } from './lib/system'
 import { applyProfile, compareProfiles, profiles } from './lib/performance'
 import type {
   AiMessage,
+  BotConnectInput,
   SearchParams
 } from '@shared/types'
 
@@ -303,6 +305,11 @@ export function registerIpc(): void {
     writeServersDat(instanceId as string, listServers().filter((s) => s.favorite))
     return true
   })
+
+  /* ---------------- bot viewer ---------------- */
+  handle('bot:start', (input) => startBot(input as BotConnectInput))
+  handle('bot:stop', () => stopBot())
+  handle('bot:status', () => botStatus())
 
   /* ---------------- performance ---------------- */
   handle('performance:profiles', () => profiles())

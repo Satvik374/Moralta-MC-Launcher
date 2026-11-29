@@ -32,6 +32,8 @@ Moralta is an Electron launcher for **Minecraft: Java Edition**. It resolves Moj
 
 Around that core it keeps the parts that usually live in browser tabs: a Modrinth browser with dependency-aware installs, a skin catalogue, world backups, a server list that pings, and a crash analyser that names the mod that broke your game.
 
+There is also a **bot viewer**: point it at a server and it runs a headless [mineflayer](https://github.com/PrismarineJS/mineflayer) bot, streaming what that bot sees through [prismarine-viewer](https://github.com/PrismarineJS/prismarine-viewer) — world, position, health, players and chat — inside the launcher window instead of a separate browser tab.
+
 The interface is built to stay quiet: warm charcoal surfaces, copper accents, hairline rules, Bahnschrift headings. No glass, no glow, no gradient soup.
 
 </td>
@@ -222,6 +224,8 @@ Account tokens and API keys are encrypted with Electron's `safeStorage` before t
 - Builds are unsigned, so Windows SmartScreen will warn on first run.
 - CurseForge requires your own API key; Modrinth needs none.
 - The AI assistant spends your own API credits, one request per message, with no server-side proxy.
+- The bot viewer connects in offline mode, so it only joins servers that allow unauthenticated logins (LAN, local test servers, `online-mode=false`).
+- The viewer binds its local port on all interfaces, as prismarine-viewer's server does; it is not exposed past your machine unless your firewall allows it.
 
 ## License
 

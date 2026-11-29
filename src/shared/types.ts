@@ -474,3 +474,37 @@ export interface InstalledModpack extends ModpackManifestEntry {
   installedAt: number
   versionId?: string
 }
+
+export interface BotConnectInput {
+  host: string
+  port?: number
+  username: string
+  version?: string
+  firstPerson: boolean
+  viewDistance: number
+}
+
+export interface BotLogLine {
+  at: number
+  kind: 'info' | 'chat' | 'event' | 'error'
+  text: string
+}
+
+export interface BotStatus {
+  state: 'idle' | 'connecting' | 'online' | 'error'
+  host?: string
+  port?: number
+  username?: string
+  version?: string
+  position?: { x: number; y: number; z: number }
+  health?: number
+  food?: number
+  dimension?: string
+  players?: string[]
+  entities?: number
+  viewerUrl?: string
+  firstPerson?: boolean
+  startedAt?: number
+  error?: string
+  log: BotLogLine[]
+}

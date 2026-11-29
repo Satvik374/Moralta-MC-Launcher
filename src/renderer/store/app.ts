@@ -25,6 +25,7 @@ export type PageName =
   | 'performance'
   | 'diagnostics'
   | 'assistant'
+  | 'viewer'
   | 'settings'
 
 export interface ToastItem {

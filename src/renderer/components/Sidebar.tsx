@@ -1,4 +1,5 @@
 import {
+  Bot,
   Boxes,
   Compass,
   Cpu,
@@ -20,6 +21,7 @@ import { loaderLabel, playtime } from '@/lib/format'
 const items: { id: PageName; label: string; icon: LucideIcon; group: string }[] = [
   { id: 'home', label: 'Home', icon: Home, group: 'Play' },
   { id: 'instances', label: 'Instances', icon: Boxes, group: 'Play' },
+  { id: 'viewer', label: 'Bot viewer', icon: Bot, group: 'Play' },
   { id: 'browse', label: 'Browse', icon: Compass, group: 'Library' },
   { id: 'modpacks', label: 'Modpacks', icon: Package2, group: 'Library' },
   { id: 'worlds', label: 'Worlds', icon: Globe2, group: 'Library' },

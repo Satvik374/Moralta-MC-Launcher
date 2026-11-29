@@ -19,6 +19,7 @@ import Accounts from './pages/Accounts'
 import Performance from './pages/Performance'
 import Diagnostics from './pages/Diagnostics'
 import Assistant from './pages/Assistant'
+import Viewer from './pages/Viewer'
 import Settings from './pages/Settings'
 import { startAmbient, stopAmbient } from './lib/ambient'
 import type { DownloadProgress } from '@shared/types'
@@ -57,6 +58,7 @@ const pageComponents: Record<PageName, () => JSX.Element> = {
   performance: Performance,
   diagnostics: Diagnostics,
   assistant: Assistant,
+  viewer: Viewer,
   settings: Settings
 }
 

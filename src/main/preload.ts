@@ -1,6 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
-const allowedEvents = new Set(['progress', 'launch:log', 'launch:exit', 'launch:status', 'install:done'])
+const allowedEvents = new Set([
+  'progress',
+  'launch:log',
+  'launch:exit',
+  'launch:status',
+  'install:done',
+  'bot:status'
+])
 
 contextBridge.exposeInMainWorld('launcher', {
   invoke: (channel: string, ...args: unknown[]): Promise<unknown> => ipcRenderer.invoke(channel, ...args),

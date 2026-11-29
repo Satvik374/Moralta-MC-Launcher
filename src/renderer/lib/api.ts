@@ -5,6 +5,8 @@ import type {
   AuthDeviceCode,
   AuthPollResult,
   BackupInfo,
+  BotConnectInput,
+  BotStatus,
   CompatibilityReport,
   CreateInstanceInput,
   CrashEntry,
@@ -162,6 +164,11 @@ export const api = {
     lan: () => call<{ motd: string; address: string }[]>('servers:lan'),
     import: (instanceId: string) => call<ServerEntry[]>('servers:import', instanceId),
     sync: (instanceId: string) => call<boolean>('servers:sync', instanceId)
+  },
+  bot: {
+    start: (input: BotConnectInput) => call<BotStatus>('bot:start', input),
+    stop: () => call<BotStatus>('bot:stop'),
+    status: () => call<BotStatus>('bot:status')
   },
   performance: {
     profiles: () => call<PerformanceProfile[]>('performance:profiles'),
