@@ -431,12 +431,26 @@ export interface AiMessage {
 }
 
 export interface AiContext {
+  instanceId?: string
   instanceName?: string
   mcVersion?: string
   loader?: string
   mods: string[]
   crashLog?: string
   system?: Partial<SystemInfo>
+}
+
+/** One launcher action the assistant carried out through a tool call. */
+export interface AiAction {
+  tool: string
+  summary: string
+  ok: boolean
+  detail?: string
+}
+
+export interface AiReply {
+  content: string
+  actions: AiAction[]
 }
 
 export interface SkinEntry {
@@ -477,6 +491,24 @@ export interface SkinBrowsePage {
   total: number
   page: number
   pages: number
+}
+
+/* --------------------------- instance screenshots --------------------------- */
+
+export interface ScreenshotEntry {
+  name: string
+  sizeBytes: number
+  modified: number
+  width: number
+  height: number
+  /** Downscaled data URL used by the grid; empty when the image could not be decoded. */
+  thumb: string
+}
+
+export interface ScreenshotList {
+  /** Absolute path of the screenshots folder, for "open folder" actions. */
+  dir: string
+  shots: ScreenshotEntry[]
 }
 
 export interface LogFile {

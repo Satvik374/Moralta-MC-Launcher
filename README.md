@@ -61,6 +61,21 @@ The interface is built to stay quiet: warm charcoal surfaces, copper accents, ha
 </picture>
 
 <details>
+<summary><strong>How do I get around without the mouse?</strong></summary>
+
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> anywhere and type: pages (`browse`, `logs`),
+instances (`play fabric`) and commands (`light theme`, `data folder`) are one
+list, ranked by substring match. <kbd>↑</kbd>/<kbd>↓</kbd> move, <kbd>Enter</kbd>
+runs, <kbd>Esc</kbd> closes. The same shortcut is printed in the title bar on
+first run.
+
+Inside an instance, the Screenshots tab shows captures from the game's
+`screenshots/` folder at full resolution in the lightbox, and the Logs tab filters
+lines live, with a toggle that keeps only warnings, errors and stack traces.
+
+</details>
+
+<details>
 <summary><strong>How does importing from another launcher work?</strong></summary>
 
 On first launch Moralta looks for the Minecraft Launcher (`.minecraft`), Prism, PolyMC, MultiMC, ATLauncher, SKLauncher, GDLauncher, the Modrinth App, CurseForge and Technic, and lists what it finds with the version and loader of each instance. Launchers that wrap their game folder keep it beside their metadata, so each profile folder is searched one level down for a `minecraft`, `instance` or `.minecraft` directory. Importing copies each instance's `mods`, `resourcepacks`, `shaderpacks`, `config`, `options.txt` and `servers.dat` into a new Moralta instance; worlds, screenshots and the original files are left alone. Version and loader come from the launcher's own metadata (`mmc-pack.json`, `minecraftinstance.json`, `profile.json`), falling back to the first jar's loader markers — if nothing is found, the newest release is assumed and the summary says so. See `src/main/lib/imports.ts`.
@@ -176,7 +191,7 @@ src/
 │     ├─ skins.ts          skin catalogue, account and local apply
 │     ├─ crash.ts          log parsing, cause scoring, diagnostics zip
 │     ├─ performance.ts    packing profiles and their mod sets
-│     ├─ ai.ts             assistant prompts over OpenAI-compatible APIs
+│     ├─ ai.ts             assistant prompts and tool calls over OpenAI-compatible APIs
 │     └─ store.ts          JSON database, encrypted secrets
 ├─ renderer/
 │  ├─ pages/            Dashboard, Instances, Browse, Skins, Worlds, …
@@ -206,7 +221,7 @@ None of these are required to launch vanilla Minecraft. All three are set in **S
 | --- | --- |
 | `microsoftClientId` | Microsoft sign-in — bring your own Azure application ID (device-code public client, no secret) |
 | `curseforgeKey` | CurseForge search and installs; without a key the app falls back to Modrinth and says so |
-| `aiKey`, `aiBaseUrl`, `aiModel` | The built-in assistant; any OpenAI-compatible endpoint works, including local models |
+| `aiKey`, `aiBaseUrl`, `aiModel` | The built-in assistant; any OpenAI-compatible endpoint works, including local models. With tool calling it can search Modrinth and install mods, shaders and resource packs into the instance you select |
 
 ## Data on disk
 
@@ -230,7 +245,7 @@ Account tokens and API keys are encrypted with Electron's `safeStorage` before t
 - The packaged target is Windows only. The code is platform-neutral but no macOS or Linux artifact is produced.
 - Builds are unsigned, so Windows SmartScreen will warn on first run.
 - CurseForge requires your own API key; Modrinth needs none.
-- The AI assistant spends your own API credits, one request per message, with no server-side proxy.
+- The AI assistant spends your own API credits, with no server-side proxy. A plain question is one request; a message that installs something takes a few more, up to four tool rounds plus a closing summary.
 - The bot viewer connects in offline mode, so it only joins servers that allow unauthenticated logins (LAN, local test servers, `online-mode=false`).
 - The viewer binds its local port on all interfaces, as prismarine-viewer's server does; it is not exposed past your machine unless your firewall allows it.
 

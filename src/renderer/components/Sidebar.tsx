@@ -54,7 +54,7 @@ export default function Sidebar(): JSX.Element {
         </div>
       </div>
 
-      <nav className="nav">
+      <nav className="nav" aria-label="Main">
         {groups.map((group) => (
           <div key={group} className="nav-group">
             <div className="nav-group-label">{group}</div>
@@ -64,6 +64,7 @@ export default function Sidebar(): JSX.Element {
                 <button
                   key={item.id}
                   className={`nav-item ${page === item.id || (page === 'instance' && item.id === 'instances') ? 'active' : ''}`}
+                  aria-current={page === item.id || (page === 'instance' && item.id === 'instances') ? 'page' : undefined}
                   onClick={() => navigate(item.id)}
                 >
                   <item.icon size={17} strokeWidth={1.8} />

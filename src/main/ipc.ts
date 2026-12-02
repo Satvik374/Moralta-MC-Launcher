@@ -89,6 +89,7 @@ import {
   installBrowsedSkin
 } from './lib/skins'
 import { listLogs, readLog } from './lib/logs'
+import { deleteScreenshot, listScreenshots, readScreenshot } from './lib/screenshots'
 import { botStatus, startBot, stopBot } from './lib/bot-viewer'
 import { detectLaunchers, runImport } from './lib/imports'
 import { fetchNews } from './lib/news'
@@ -330,6 +331,14 @@ export function registerIpc(): void {
     await shell.showItemInFolder(file)
     return file
   })
+  handle('screenshots:list', (instanceId) => listScreenshots(requireInstance(instanceId as string)))
+  handle('screenshots:read', (instanceId, file) =>
+    readScreenshot(requireInstance(instanceId as string), file as string)
+  )
+  handle('screenshots:delete', (instanceId, file) =>
+    deleteScreenshot(requireInstance(instanceId as string), file as string)
+  )
+
   handle('logs:list', (instanceId) => listLogs(instanceId as string))
   handle('logs:read', (file) => readLog(file as string))
 

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bot, Send, Sparkles, Trash2, UserRound } from 'lucide-react'
+import { Bot, Send, Sparkles, Trash2, UserRound, Wrench } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
+import { Markdown } from '@/components/Markdown'
 import { SectionHeader, Spinner } from '@/components/ui'
-import type { AiMessage } from '@shared/types'
+import type { AiAction, AiMessage } from '@shared/types'
+
+type ChatMessage = AiMessage & { actions?: AiAction[] }
 
 const suggestions = [
   'Why did my game crash? Explain the last crash log.',
@@ -18,9 +21,10 @@ export default function Assistant(): JSX.Element {
   const instances = useApp((s) => s.instances)
   const activeInstanceId = useApp((s) => s.activeInstanceId)
   const setActiveInstance = useApp((s) => s.setActiveInstance)
+  const refreshInstances = useApp((s) => s.refreshInstances)
   const navigate = useApp((s) => s.navigate)
   const toast = useApp((s) => s.toast)
-  const [messages, setMessages] = useState<AiMessage[]>([])
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const scroller = useRef<HTMLDivElement | null>(null)
@@ -32,7 +36,7 @@ export default function Assistant(): JSX.Element {
   const send = async (text?: string): Promise<void> => {
     const content = (text ?? input).trim()
     if (!content || busy) return
-    const next: AiMessage[] = [...messages, { role: 'user', content }]
+    const next: ChatMessage[] = [...messages, { role: 'user', content }]
     setMessages(next)
     setInput('')
     setBusy(true)
@@ -42,7 +46,15 @@ export default function Assistant(): JSX.Element {
         next.filter((m) => m.role !== 'system').slice(-12),
         { ...context, crashLog: undefined }
       )
-      setMessages([...next, { role: 'assistant', content: reply.content }])
+      setMessages([...next, { role: 'assistant', content: reply.content, actions: reply.actions }])
+      if (reply.actions.some((action) => action.ok)) {
+        await refreshInstances().catch(() => undefined)
+        for (const action of reply.actions) {
+          if (action.ok && (action.tool === 'install_modpack' || action.tool === 'install_project')) {
+            toast(action.summary, 'success')
+          }
+        }
+      }
     } catch (error) {
       toast((error as Error).message, 'error')
       setMessages([...next, { role: 'assistant', content: `I could not answer: ${(error as Error).message}` }])
@@ -55,7 +67,7 @@ export default function Assistant(): JSX.Element {
     <div className="page">
       <SectionHeader
         title="AI assistant"
-        subtitle="Ask about crashes, mods, shaders, performance or server problems — with your instance context."
+        subtitle="Ask about crashes, mods, shaders, performance or server problems — and let it install mods and shaders into the instance you pick."
         actions={
           <>
             <select
@@ -103,7 +115,8 @@ export default function Assistant(): JSX.Element {
               <div>
                 <h2>What can I help with?</h2>
                 <p className="muted small mt-4">
-                  I know your instances, mods, Java setup and hardware. Ask anything about Minecraft.
+                  I know your instances, mods, Java setup and hardware, and I can search Modrinth and install mods, shaders
+                  and resource packs into the instance selected above.
                 </p>
               </div>
               <div className="row gap-8 wrap center">
@@ -122,7 +135,21 @@ export default function Assistant(): JSX.Element {
                 {message.role === 'user' ? <UserRound size={12} /> : <Bot size={12} />}
                 {message.role === 'user' ? 'You' : 'Moralta AI'}
               </div>
-              {message.content}
+              {message.role === 'assistant' ? <Markdown text={message.content} /> : message.content}
+              {message.actions && message.actions.length > 0 && (
+                <div className="ai-actions">
+                  {message.actions.map((action, actionIndex) => (
+                    <span
+                      key={actionIndex}
+                      className={`ai-action ${action.ok ? 'ok' : 'fail'}`}
+                      title={action.detail ?? action.tool}
+                    >
+                      <Wrench size={11} />
+                      {action.summary}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
 

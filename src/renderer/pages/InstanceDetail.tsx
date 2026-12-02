@@ -2,17 +2,20 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   AlertTriangle,
   ArrowLeft,
+  Camera,
   CheckCircle2,
   Download,
   FileText,
   FolderOpen,
   Gauge,
   Globe2,
+  Image as ImageIcon,
   Loader2,
   Package,
   Play,
   RefreshCw,
   Save,
+  Search,
   Square,
   Trash2,
   Upload
@@ -22,6 +25,7 @@ import { api } from '@/lib/api'
 import type { StateReport } from '@/lib/api'
 import { Field, Modal, ProgressBar, Spinner, Toggle } from '@/components/ui'
 import Monitor from '@/components/Monitor'
+import { Lightbox } from '@/components/Lightbox'
 import { formatBytes, loaderLabel, playtime, relativeTime } from '@/lib/format'
 import type {
   BackupInfo,
@@ -32,6 +36,8 @@ import type {
   JavaRuntime,
   LogFile,
   ModProfile,
+  ScreenshotEntry,
+  ScreenshotList,
   WorldInfo
 } from '@shared/types'
 
@@ -39,6 +45,7 @@ const tabs = [
   { id: 'overview', label: 'Overview' },
   { id: 'mods', label: 'Mods' },
   { id: 'worlds', label: 'Worlds' },
+  { id: 'screenshots', label: 'Screenshots' },
   { id: 'performance', label: 'Performance' },
   { id: 'logs', label: 'Logs' }
 ] as const
@@ -141,6 +148,7 @@ export default function InstanceDetail(): JSX.Element {
       {tab === 'overview' && <Overview instance={instance} state={state} onRefresh={refreshInstances} />}
       {tab === 'mods' && <ModsTab instance={instance} />}
       {tab === 'worlds' && <WorldsTab instance={instance} />}
+      {tab === 'screenshots' && <ScreenshotsTab instance={instance} />}
       {tab === 'performance' && <PerformanceTab instance={instance} onSaved={refreshInstances} />}
       {tab === 'logs' && <LogsTab instance={instance} />}
     </div>
@@ -307,6 +315,32 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
     void load()
   }, [load])
 
+  const pending = mods.filter((mod) => mod.updateAvailable)
+
+  const updateAll = async (): Promise<void> => {
+    if (!pending.length) return
+    setBusy(true)
+    let updated = 0
+    const failures: string[] = []
+    for (const mod of pending) {
+      try {
+        await api.mods.update(instance.id, mod.fileName)
+        updated += 1
+      } catch (error) {
+        failures.push(`${mod.name}: ${(error as Error).message}`)
+      }
+    }
+    await load()
+    setBusy(false)
+    if (updated) {
+      toast(
+        `Updated ${updated} mod${updated === 1 ? '' : 's'}${failures.length ? `, ${failures.length} could not update` : ''}`,
+        failures.length ? 'info' : 'success'
+      )
+    }
+    if (failures.length) toast(failures[0], 'error')
+  }
+
   const checkUpdates = async (): Promise<void> => {
     setBusy(true)
     try {
@@ -345,6 +379,11 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
           <button className="btn btn-sm" disabled={busy} onClick={() => void checkUpdates()}>
             {busy ? <Spinner size={13} /> : <Download size={13} />} Check updates
           </button>
+          {pending.length > 0 && (
+            <button className="btn btn-sm btn-soft" disabled={busy} onClick={() => void updateAll()}>
+              <Download size={13} /> Update all ({pending.length})
+            </button>
+          )}
           <button className="btn btn-primary btn-sm" onClick={() => navigate('browse')}>
             <Package size={13} /> Get mods
           </button>
@@ -917,6 +956,137 @@ function PerformanceTab({ instance, onSaved }: { instance: Instance; onSaved: ()
   )
 }
 
+function ScreenshotsTab({ instance }: { instance: Instance }): JSX.Element {
+  const toast = useApp((s) => s.toast)
+  const [data, setData] = useState<ScreenshotList | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [image, setImage] = useState<string[]>([])
+  const [index, setIndex] = useState<number | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      setData(await api.screenshots.list(instance.id))
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    } finally {
+      setLoading(false)
+    }
+  }, [instance.id, toast])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const open = async (shot: ScreenshotEntry): Promise<void> => {
+    try {
+      // Full-resolution data URL only for the shot being viewed: the grid keeps
+      // 480px thumbnails so a folder of 4K captures stays cheap to render.
+      setImage([await api.screenshots.read(instance.id, shot.name)])
+      setIndex(0)
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
+  }
+
+  const remove = async (shot: ScreenshotEntry): Promise<void> => {
+    if (!window.confirm(`Move ${shot.name} to the recycle bin?`)) return
+    try {
+      await api.screenshots.remove(instance.id, shot.name)
+      toast('Screenshot moved to the recycle bin', 'success')
+      await load()
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
+  }
+
+  const shots = data?.shots ?? []
+
+  return (
+    <div className="col gap-16">
+      <div className="row between wrap gap-8">
+        <div className="row gap-8">
+          <span className="badge">
+            {shots.length} screenshot{shots.length === 1 ? '' : 's'}
+          </span>
+          {data?.dir && <span className="muted tiny truncate">{data.dir}</span>}
+        </div>
+        <div className="row gap-8">
+          <button className="btn btn-sm" onClick={() => void load()}>
+            <RefreshCw size={13} /> Refresh
+          </button>
+          <button
+            className="btn btn-sm"
+            disabled={!data?.dir}
+            onClick={async () => {
+              if (!data?.dir) return
+              try {
+                await api.app.openPath(data.dir)
+              } catch (error) {
+                toast((error as Error).message, 'error')
+              }
+            }}
+          >
+            <FolderOpen size={13} /> Open folder
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="row gap-8 muted small" style={{ padding: 24 }}>
+          <Spinner size={15} /> Reading screenshots…
+        </div>
+      ) : shots.length === 0 ? (
+        <div className="empty">
+          <Camera size={22} />
+          <h3>No screenshots yet</h3>
+          <p className="muted">
+            Press <span className="mono">F2</span> in game and the shot lands here on your next visit.
+          </p>
+        </div>
+      ) : (
+        <div className="screenshot-grid">
+          {shots.map((shot) => (
+            <div key={shot.name} className="screenshot-card">
+              <button
+                type="button"
+                className="screenshot-open"
+                aria-label={`Open ${shot.name}`}
+                onClick={() => void open(shot)}
+              >
+                {shot.thumb ? (
+                  <img src={shot.thumb} alt="" loading="lazy" />
+                ) : (
+                  <span className="screenshot-broken">
+                    <ImageIcon size={18} />
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                className="icon-btn tiny screenshot-delete"
+                title="Move to recycle bin"
+                aria-label={`Delete ${shot.name}`}
+                onClick={() => void remove(shot)}
+              >
+                <Trash2 size={13} />
+              </button>
+              <div className="screenshot-meta">
+                <span className="truncate">{shot.name}</span>
+                <span>
+                  {shot.width} × {shot.height} · {formatBytes(shot.sizeBytes)}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Lightbox images={image} index={index} onChange={setIndex} onClose={() => setIndex(null)} />
+    </div>
+  )
+}
+
 function LogsTab({ instance }: { instance: Instance }): JSX.Element {
   const toast = useApp((s) => s.toast)
   const navigate = useApp((s) => s.navigate)
@@ -924,6 +1094,8 @@ function LogsTab({ instance }: { instance: Instance }): JSX.Element {
   const [content, setContent] = useState('')
   const [active, setActive] = useState<string>('')
   const [busy, setBusy] = useState(false)
+  const [query, setQuery] = useState('')
+  const [problemsOnly, setProblemsOnly] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -941,6 +1113,15 @@ function LogsTab({ instance }: { instance: Instance }): JSX.Element {
   useEffect(() => {
     void load()
   }, [load])
+
+  const needle = query.trim().toLowerCase()
+  const lines = content ? content.split('\n') : []
+  const visible = lines.filter(
+    (line) =>
+      (!needle || line.toLowerCase().includes(needle)) &&
+      (!problemsOnly || /\b(ERROR|FATAL|WARN)\b|Exception|Caused by:/.test(line))
+  )
+  const filtering = Boolean(needle) || problemsOnly
 
   return (
     <div className="col gap-16">
@@ -1010,6 +1191,31 @@ function LogsTab({ instance }: { instance: Instance }): JSX.Element {
         </div>
       </div>
 
+      {logs.length > 0 && (
+        <div className="log-tools">
+          <div className="library-search">
+            <Search size={14} aria-hidden />
+            <input
+              className="input"
+              placeholder="Filter lines — mod id, exception, block…"
+              aria-label="Filter log lines"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+          <button
+            className={`btn btn-sm${problemsOnly ? ' btn-soft' : ''}`}
+            aria-pressed={problemsOnly}
+            onClick={() => setProblemsOnly((current) => !current)}
+          >
+            <AlertTriangle size={13} /> Warnings and errors
+          </button>
+          <span className="muted tiny library-count">
+            {filtering ? `${visible.length} of ${lines.length} lines` : `${lines.length} lines`}
+          </span>
+        </div>
+      )}
+
       {logs.length === 0 ? (
         <div className="empty">
           <Loader2 size={20} />
@@ -1017,7 +1223,7 @@ function LogsTab({ instance }: { instance: Instance }): JSX.Element {
           <p className="muted">Launch the game once and logs will appear here.</p>
         </div>
       ) : (
-        <pre className="log-viewer">{content || 'Log is empty.'}</pre>
+        <pre className="log-viewer">{visible.join('\n') || 'No lines match the filter.'}</pre>
       )}
     </div>
   )

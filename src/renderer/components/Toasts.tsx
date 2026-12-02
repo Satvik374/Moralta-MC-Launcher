@@ -7,7 +7,7 @@ export default function Toasts(): JSX.Element {
   const dismiss = useApp((s) => s.dismissToast)
 
   return (
-    <div className="toast-stack">
+    <div className="toast-stack" role="status" aria-live="polite" aria-relevant="additions">
       <AnimatePresence>
         {toasts.map((toast) => (
           <motion.div

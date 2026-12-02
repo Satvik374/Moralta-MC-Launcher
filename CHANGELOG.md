@@ -4,7 +4,67 @@ All notable changes to Moralta are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- **Command palette** — <kbd>Ctrl</kbd>+<kbd>K</kbd> (or the hint in the title
+  bar) opens a fuzzy search over every page, every instance — play, open, open
+  its folder — and a few app commands such as switching the theme or opening the
+  data folder. Arrow keys move, Enter runs, Escape closes; it works from any
+  screen, including while an instance is open.
+- **Screenshot browser** — every instance now has a Screenshots tab: the JPEGs
+  and PNGs the game saved to `screenshots/`, newest first, with resolution and
+  file size, a click-to-zoom viewer, an open-folder button and a delete action
+  that moves the file to the recycle bin. Thumbnails are downscaled in the main
+  process, so a folder of 4K captures stays cheap to render.
+- **Instance library controls** — search across names, versions and loaders,
+  filter by loader, sort by recently played, name, playtime or creation date, and
+  star instances as favourites, which stay pinned above the chosen sort. The bar
+  says how many of the library is showing and offers to clear filters when
+  nothing matches.
+- **Update all mods** — when checked updates exist, the mods tab grows a single
+  button that installs every available update, reports how many landed, and
+  keeps the first failure for you instead of stopping silently.
+- **Log filtering** — the instance log view has a line filter (mod id, exception,
+  block name) and a warnings-and-errors toggle with a live count, so a 6,000-line
+  `latest.log` becomes the part that matters.
+- **The AI assistant can act on your instances.** It now gets tools to list
+  instances, search Modrinth, install mods, shaders, resource packs and
+  datapacks into the instance you choose, list and toggle installed mods, and
+  install a modpack as a new instance. Each reply lists what it did, as
+  success or failure chips, and the instance list refreshes afterwards. Endpoints
+  that reject tool calling fall back to plain answers.
+- **Formatted assistant replies** — answers render as Markdown: headings, lists,
+  bold and italic text, inline code, fenced code blocks for logs and links that
+  open in your browser. Nothing from the model is injected as HTML.
+- `SECURITY.md` with private vulnerability reporting, plus a Dependabot config
+  and a CodeQL workflow so dependency and static-analysis checks run on every
+  push.
+
+### Changed
+
+- **Interface polish and accessibility** — dialogs now close with Escape, lock the
+  page behind them, take focus on open (the first form field, not the close
+  button) and hand it back to the trigger on close, and only dismiss on a
+  backdrop click that starts and ends on the backdrop. Navigation marks the
+  current page with `aria-current`, toasts announce themselves through a polite
+  live region, scrollbars and text selection follow the warm palette instead of
+  the old blue-grey, the content column reserves its scrollbar lane so pages no
+  longer shift, cards lift on hover and buttons press in slightly, and the OS
+  reduced-motion setting is now respected alongside the in-app toggle.
+- **Larger project screenshots** — the gallery in the mod, shader and resource
+  pack details shows two 16:9 screenshots side by side instead of three small
+  thumbnails, and drops to a single full-width column when the window is narrow.
+
+### Security
+
+- **adm-zip 0.6.1** (was `^0.5.16`) clears the advisories behind the OpenSSF
+  Scorecard vulnerability findings in mod, pack and world archive handling:
+  decompression bombs, extraction through symlinks, kept SUID/SGID bits,
+  duplicate entry names and unchecked declared sizes. `@types/adm-zip` is gone
+  because 0.6 ships its own types. The mod, modpack, natives and world code paths
+  were re-tested against the new version.
 
 ## [1.2.0] - 2026-11-29
 

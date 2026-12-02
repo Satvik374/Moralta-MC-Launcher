@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Boxes, FolderOpen, Plus, RefreshCw } from 'lucide-react'
+import { Boxes, FolderOpen, Plus, RefreshCw, Search, Star } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
 import InstanceCard from '@/components/InstanceCard'
 import { EmptyState, Field, Modal, SectionHeader, Segmented, Spinner } from '@/components/ui'
 import { loaderLabel } from '@/lib/format'
-import type { LoaderKind, McVersion } from '@shared/types'
+import type { Instance, LoaderKind, McVersion } from '@shared/types'
+
+type SortKey = 'recent' | 'name' | 'playtime' | 'created'
 
 const LOADERS: { id: LoaderKind; label: string }[] = [
   { id: 'vanilla', label: 'Vanilla' },
@@ -28,6 +30,10 @@ export default function Instances(): JSX.Element {
   const [versions, setVersions] = useState<McVersion[]>([])
   const [loaders, setLoaders] = useState<{ version: string; label: string; stable: boolean }[]>([])
   const [loaderLoading, setLoaderLoading] = useState(false)
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<SortKey>('recent')
+  const [loaderFilter, setLoaderFilter] = useState<'all' | LoaderKind>('all')
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [form, setForm] = useState({
     name: '',
     mcVersion: '',
@@ -76,6 +82,26 @@ export default function Instances(): JSX.Element {
 
   const filteredVersions = useMemo(() => versions, [versions])
 
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    const matches = instances.filter((instance) => {
+      if (needle && !`${instance.name} ${instance.mcVersion} ${instance.loader}`.toLowerCase().includes(needle)) return false
+      if (loaderFilter !== 'all' && instance.loader !== loaderFilter) return false
+      if (favoritesOnly && !instance.favorite) return false
+      return true
+    })
+    const compare: Record<SortKey, (a: Instance, b: Instance) => number> = {
+      recent: (a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0),
+      name: (a, b) => a.name.localeCompare(b.name),
+      playtime: (a, b) => b.playTimeMs - a.playTimeMs,
+      created: (a, b) => b.createdAt - a.createdAt
+    }
+    // Favourites stay on top whatever the sort: they are the pin, not a filter.
+    return [...matches].sort(
+      (a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)) || compare[sort](a, b)
+    )
+  }, [instances, query, loaderFilter, favoritesOnly, sort])
+
   const create = async (): Promise<void> => {
     if (!form.name.trim()) {
       toast('Give the instance a name.', 'error')
@@ -123,12 +149,81 @@ export default function Instances(): JSX.Element {
         }
       />
 
-      {instances.length ? (
-        <div className="instance-grid">
-          {instances.map((instance) => (
-            <InstanceCard key={instance.id} instance={instance} onOpen={(i) => navigate('instance', i.id)} />
-          ))}
+      {instances.length > 0 && (
+        <div className="library-bar">
+          <div className="library-search">
+            <Search size={14} aria-hidden />
+            <input
+              className="input"
+              placeholder="Search instances"
+              aria-label="Search instances"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+          <select
+            className="select"
+            aria-label="Filter by mod loader"
+            value={loaderFilter}
+            onChange={(event) => setLoaderFilter(event.target.value as 'all' | LoaderKind)}
+          >
+            <option value="all">All loaders</option>
+            {LOADERS.map((loader) => (
+              <option key={loader.id} value={loader.id}>
+                {loader.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className="select"
+            aria-label="Sort instances"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as SortKey)}
+          >
+            <option value="recent">Recently played</option>
+            <option value="name">Name A–Z</option>
+            <option value="playtime">Most played</option>
+            <option value="created">Newest first</option>
+          </select>
+          <button
+            className={`btn btn-sm${favoritesOnly ? ' btn-soft' : ''}`}
+            aria-pressed={favoritesOnly}
+            onClick={() => setFavoritesOnly((current) => !current)}
+          >
+            <Star size={13} fill={favoritesOnly ? 'currentColor' : 'none'} /> Favourites
+          </button>
+          <span className="muted tiny library-count">
+            {visible.length} of {instances.length}
+          </span>
         </div>
+      )}
+
+      {instances.length ? (
+        visible.length ? (
+          <div className="instance-grid">
+            {visible.map((instance) => (
+              <InstanceCard key={instance.id} instance={instance} onOpen={(i) => navigate('instance', i.id)} />
+            ))}
+          </div>
+        ) : (
+          <div className="empty">
+            <Search size={22} />
+            <h3>No instances match</h3>
+            <p className="muted">
+              {favoritesOnly ? 'Nothing here is a favourite yet.' : 'Try a different search term or loader.'}
+            </p>
+            <button
+              className="btn mt-8"
+              onClick={() => {
+                setQuery('')
+                setLoaderFilter('all')
+                setFavoritesOnly(false)
+              }}
+            >
+              Clear filters
+            </button>
+          </div>
+        )
       ) : (
         <EmptyState
           icon={<Boxes size={22} />}

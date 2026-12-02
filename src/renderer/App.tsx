@@ -8,6 +8,7 @@ import Splash from './components/Splash'
 import ProgressDock from './components/ProgressDock'
 import OfflineGate from './components/OfflineGate'
 import ImportLaunchers from './components/ImportLaunchers'
+import CommandPalette from './components/CommandPalette'
 import Dashboard from './pages/Dashboard'
 import Instances from './pages/Instances'
 import InstanceDetail from './pages/InstanceDetail'
@@ -158,6 +159,7 @@ export default function App(): JSX.Element {
       <ProgressDock />
       <OfflineGate />
       <ImportLaunchers />
+      <CommandPalette />
       <Toasts />
     </>
   )

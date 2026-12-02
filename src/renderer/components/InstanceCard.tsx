@@ -1,4 +1,4 @@
-import { Copy, FolderOpen, Play, Square, Trash2 } from 'lucide-react'
+import { Copy, FolderOpen, Play, Square, Star, Trash2 } from 'lucide-react'
 import type { Instance } from '@shared/types'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
@@ -50,6 +50,22 @@ export default function InstanceCard({
             {launching ? 'Launching…' : 'Play'}
           </button>
         )}
+        <button
+          className={`icon-btn${instance.favorite ? ' is-favorite' : ''}`}
+          title={instance.favorite ? 'Remove from favourites' : 'Add to favourites'}
+          aria-pressed={Boolean(instance.favorite)}
+          aria-label={instance.favorite ? `Remove ${instance.name} from favourites` : `Add ${instance.name} to favourites`}
+          onClick={async () => {
+            try {
+              await api.instances.update(instance.id, { favorite: !instance.favorite })
+              await refreshInstances()
+            } catch (error) {
+              toast((error as Error).message, 'error')
+            }
+          }}
+        >
+          <Star size={15} fill={instance.favorite ? 'currentColor' : 'none'} />
+        </button>
         <button
           className="icon-btn"
           title="Open instance folder"

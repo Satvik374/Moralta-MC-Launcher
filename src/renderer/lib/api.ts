@@ -1,7 +1,9 @@
 import type {
   Account,
+  AiAction,
   AiContext,
   AiMessage,
+  AiReply,
   AuthDeviceCode,
   AuthPollResult,
   BackupInfo,
@@ -40,7 +42,8 @@ import type {
   SystemInfo,
   SystemStats,
   WorldInfo,
-  LogFile
+  LogFile,
+  ScreenshotList
 } from '@shared/types'
 
 const call = <T>(channel: string, ...args: unknown[]): Promise<T> =>
@@ -192,12 +195,17 @@ export const api = {
     analyzeLog: (file: string, instanceId?: string) => call<CrashEntry>('diagnostics:analyzeLog', file, instanceId),
     export: (instanceId: string) => call<string>('diagnostics:export', instanceId)
   },
+  screenshots: {
+    list: (instanceId: string) => call<ScreenshotList>('screenshots:list', instanceId),
+    read: (instanceId: string, file: string) => call<string>('screenshots:read', instanceId, file),
+    remove: (instanceId: string, file: string) => call<void>('screenshots:delete', instanceId, file)
+  },
   logs: {
     list: (instanceId: string) => call<LogFile[]>('logs:list', instanceId),
     read: (file: string) => call<string>('logs:read', file)
   },
   ai: {
-    chat: (messages: AiMessage[], context?: AiContext) => call<{ content: string }>('ai:chat', messages, context),
+    chat: (messages: AiMessage[], context?: AiContext) => call<AiReply>('ai:chat', messages, context),
     context: (instanceId?: string) => call<AiContext>('ai:context', instanceId)
   },
   skins: {

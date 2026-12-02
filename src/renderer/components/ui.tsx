@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import type { ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 export function Spinner({ size = 18 }: { size?: number }): JSX.Element {
   return <span className="spinner" style={{ width: size, height: size }} />
@@ -24,6 +24,43 @@ export function Modal({
   footer?: ReactNode
   wide?: boolean
 }): JSX.Element {
+  const titleId = useId()
+  const dialog = useRef<HTMLDivElement | null>(null)
+  const pressedBackdrop = useRef(false)
+  const previouslyFocused = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  // Escape closes, the page behind stops scrolling, focus moves into the dialog
+  // and returns to the trigger on close.
+  useEffect(() => {
+    if (!open) return
+    previouslyFocused.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const focusTimer = window.setTimeout(() => {
+      // Prefer the first form field: opening a dialog should land on what you type into.
+      const target =
+        dialog.current?.querySelector<HTMLElement>('[autofocus]') ??
+        dialog.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea') ??
+        dialog.current?.querySelector<HTMLElement>('button')
+      ;(target ?? dialog.current)?.focus({ preventScroll: true })
+    }, 40)
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onCloseRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.clearTimeout(focusTimer)
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+      previouslyFocused.current?.focus?.({ preventScroll: true })
+    }
+  }, [open])
+
   // Portal out of the page tree: a transformed/animated ancestor would otherwise
   // become the containing block for this fixed overlay and push it off screen.
   return createPortal(
@@ -34,10 +71,23 @@ export function Modal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={onClose}
+          onMouseDown={(event) => {
+            pressedBackdrop.current = event.target === event.currentTarget
+          }}
+          onClick={(event) => {
+            // Only a click that both starts and ends on the backdrop closes the
+            // dialog, so selecting text inside it cannot dismiss it by accident.
+            if (event.target === event.currentTarget && pressedBackdrop.current) onClose()
+            pressedBackdrop.current = false
+          }}
         >
           <motion.div
+            ref={dialog}
             className={`modal ${wide ? 'modal-wide' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
             initial={{ opacity: 0, y: 24, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.99 }}
@@ -46,10 +96,10 @@ export function Modal({
           >
             <div className="modal-head">
               <div>
-                <h2>{title}</h2>
+                <h2 id={titleId}>{title}</h2>
                 {subtitle && <p className="muted small">{subtitle}</p>}
               </div>
-              <button className="icon-btn" onClick={onClose} aria-label="Close">
+              <button className="icon-btn" onClick={onClose} aria-label="Close dialog">
                 <X size={18} />
               </button>
             </div>

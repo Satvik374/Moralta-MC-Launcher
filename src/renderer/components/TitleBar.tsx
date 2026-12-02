@@ -14,6 +14,18 @@ export default function TitleBar(): JSX.Element {
           </span>
         )}
       </div>
+      <div className="titlebar-hints">
+        <button
+          type="button"
+          className="titlebar-palette"
+          title="Open the command palette"
+          onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))}
+        >
+          <kbd>Ctrl</kbd>
+          <kbd>K</kbd>
+          <span>Command palette</span>
+        </button>
+      </div>
       <div className="window-controls">
         <button className="window-btn" onClick={() => window.launcher.invoke('window:minimize')} aria-label="Minimize">
           <Minus size={15} />
