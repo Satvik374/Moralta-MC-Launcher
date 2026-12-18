@@ -85,6 +85,7 @@ async function installMrpackArchive(archivePath: string, displayName?: string): 
   for (const file of files) {
     done += 1
     const dest = path.join(instance.path, file.path)
+    if (!path.resolve(dest).startsWith(path.resolve(instance.path) + path.sep)) continue
     ensureDir(path.dirname(dest))
     const url = file.downloads[0]
     if (!url) continue
@@ -101,6 +102,7 @@ async function installMrpackArchive(archivePath: string, displayName?: string): 
       const relative = entry.entryName.slice(prefix.length)
       if (!relative) continue
       const dest = path.join(instance.path, relative)
+      if (!path.resolve(dest).startsWith(path.resolve(instance.path) + path.sep)) continue
       ensureDir(path.dirname(dest))
       fs.writeFileSync(dest, entry.getData())
     }
@@ -211,6 +213,7 @@ async function installCurseForgeZip(archivePath: string, displayName?: string): 
     if (!entry.entryName.startsWith(`${overridePrefix}/`) || entry.isDirectory) continue
     const relative = entry.entryName.slice(overridePrefix.length + 1)
     const dest = path.join(instance.path, relative)
+    if (!path.resolve(dest).startsWith(path.resolve(instance.path) + path.sep)) continue
     ensureDir(path.dirname(dest))
     fs.writeFileSync(dest, entry.getData())
   }
@@ -281,6 +284,7 @@ async function installMoraltaPack(file: string, name?: string): Promise<Instance
     if (!zipEntry.entryName.startsWith('overrides/') || zipEntry.isDirectory) continue
     const relative = zipEntry.entryName.slice('overrides/'.length)
     const dest = path.join(instance.path, relative)
+    if (!path.resolve(dest).startsWith(path.resolve(instance.path) + path.sep)) continue
     ensureDir(path.dirname(dest))
     fs.writeFileSync(dest, zipEntry.getData())
   }

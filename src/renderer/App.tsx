@@ -9,6 +9,7 @@ import ProgressDock from './components/ProgressDock'
 import OfflineGate from './components/OfflineGate'
 import ImportLaunchers from './components/ImportLaunchers'
 import CommandPalette from './components/CommandPalette'
+import UpdateDialog from './components/UpdateDialog'
 import Dashboard from './pages/Dashboard'
 import Instances from './pages/Instances'
 import InstanceDetail from './pages/InstanceDetail'
@@ -38,6 +39,7 @@ function Background({ mode }: { mode: string }): JSX.Element {
             <div className="bg-blob two" />
             <div className="bg-blob three" />
           </div>
+          {mode !== 'minimal' && <div className="bg-image" />}
           {mode === 'landscape' && <div className="bg-landscape" />}
           <div className="bg-grid" />
           <div className="bg-noise" />
@@ -160,6 +162,7 @@ export default function App(): JSX.Element {
       <OfflineGate />
       <ImportLaunchers />
       <CommandPalette />
+      <UpdateDialog />
       <Toasts />
     </>
   )

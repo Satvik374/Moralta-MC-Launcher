@@ -6,7 +6,8 @@ const allowedEvents = new Set([
   'launch:exit',
   'launch:status',
   'install:done',
-  'bot:status'
+  'bot:status',
+  'update:state'
 ])
 
 contextBridge.exposeInMainWorld('launcher', {

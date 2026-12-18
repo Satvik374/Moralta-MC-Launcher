@@ -97,8 +97,8 @@ async function xboxLiveToken(msAccessToken: string): Promise<{ token: string; us
     body: JSON.stringify(body)
   })
   if (!res.ok) throw new Error(`Xbox Live authentication failed (${res.status}).`)
-  const data = (await res.json()) as { Token: string; DisplayClaims: { xui: { uhs: string }[] } }
-  return { token: data.Token, userHash: data.DisplayClaims.xui[0].uhs, xuid: data.DisplayClaims.xui[0].uhs }
+  const data = (await res.json()) as { Token: string; DisplayClaims: { xui: { uhs: string; xid?: string }[] } }
+  return { token: data.Token, userHash: data.DisplayClaims.xui[0].uhs, xuid: data.DisplayClaims.xui[0].xid ?? data.DisplayClaims.xui[0].uhs }
 }
 
 async function xstsToken(xblToken: string): Promise<{ token: string; userHash: string }> {
@@ -361,7 +361,11 @@ export async function launchGame(options: {
   }
 
   const memoryArgs = [`-Xms${Math.max(512, instance.minRam)}M`, `-Xmx${Math.max(instance.minRam, instance.maxRam)}M`]
-  const extraJavaArgs = [...(settings.javaArgs ?? ''), ...(instance.javaArgs ?? '')]
+  // Both values are whole command lines. Join first, then split: spreading a
+  // string would turn every character into a separate JVM argument, which makes
+  // the JVM fail with "Could not create the Java Virtual Machine".
+  const extraJavaArgs = [settings.javaArgs, instance.javaArgs]
+    .filter((value): value is string => Boolean(value && value.trim()))
     .join(' ')
     .split(/\s+/)
     .filter(Boolean)

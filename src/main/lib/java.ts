@@ -78,7 +78,9 @@ async function inspectJava(javaPath: string, source: 'detected' | 'managed'): Pr
         resolve(null)
         return
       }
-      const major = Number.parseInt(specVersion.split('.')[0], 10)
+      // Java 8 and older report themselves as "1.8" — the major version is the second component.
+      const parts = specVersion.split('.')
+      const major = parts[0] === '1' ? Number.parseInt(parts[1] ?? '8', 10) : Number.parseInt(parts[0], 10)
       resolve({
         path: javaPath,
         version: read('java\\.version') ?? specVersion,

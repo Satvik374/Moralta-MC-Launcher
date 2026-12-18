@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { dataDir } from './paths'
 import { getInstance, getActiveAccountRecord, accountSecrets, updateInstance, getSettings, upsertAccount, setActiveAccount } from './store'
-import { detectJavaRuntimes, resolveJava } from './java'
+import { detectJavaRuntimes, javaMajorFor, resolveJava } from './java'
 import { ensureInstanceReady, classpathFor, loaderVersionId, versionIsInstalled } from './installer'
 import { resolveVersionChain } from './mojang'
 import { killGame, launchGame, launchStatus, refreshMicrosoftSession } from './auth'
@@ -132,7 +132,9 @@ export async function preflight(instanceId: string): Promise<{
   try {
     java = await resolveJava(instance.mcVersion, instance.javaPath || settings.javaPath || undefined, false)
     if (!java.matches) {
-      warnings.push(`This version needs Java ${instance.mcVersion >= '1.20.5' ? 21 : 17}. Detected Java ${java.major}. Enable automatic Java downloads or install the right version.`)
+      warnings.push(
+        `This version needs Java ${javaMajorFor(instance.mcVersion)}. Detected Java ${java.major}. Enable automatic Java downloads or install the right version.`
+      )
     }
   } catch (error) {
     warnings.push((error as Error).message)

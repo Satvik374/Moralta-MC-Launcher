@@ -6,6 +6,7 @@ import { ensureDataDirs, getSettings, listInstances, updateInstance } from './li
 import { backupWorld } from './lib/worlds'
 import { broadcast } from './lib/bus'
 import { launchStatus, launchesNow } from './lib/auth'
+import { startUpdateChecks } from './lib/updater'
 
 let mainWindow: BrowserWindow | null = null
 let backupTimer: NodeJS.Timeout | null = null
@@ -79,6 +80,7 @@ app.whenReady().then(() => {
   registerIpc()
   createWindow()
   startBackupScheduler()
+  startUpdateChecks()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

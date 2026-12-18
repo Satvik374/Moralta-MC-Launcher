@@ -2,6 +2,8 @@ import type {
   Account,
   AiAction,
   AiContext,
+  AiChat,
+  AiChatSummary,
   AiMessage,
   AiReply,
   AuthDeviceCode,
@@ -41,6 +43,7 @@ import type {
   SkinEntry,
   SystemInfo,
   SystemStats,
+  UpdateState,
   WorldInfo,
   LogFile,
   ScreenshotList
@@ -206,7 +209,12 @@ export const api = {
   },
   ai: {
     chat: (messages: AiMessage[], context?: AiContext) => call<AiReply>('ai:chat', messages, context),
-    context: (instanceId?: string) => call<AiContext>('ai:context', instanceId)
+    context: (instanceId?: string) => call<AiContext>('ai:context', instanceId),
+    chats: () => call<AiChatSummary[]>('ai:chats'),
+    chatGet: (id: string) => call<AiChat | null>('ai:chatGet', id),
+    saveChat: (chat: AiChat) => call<AiChat>('ai:chatSave', chat),
+    deleteChat: (id: string) => call<void>('ai:chatDelete', id),
+    title: (messages: AiMessage[]) => call<string>('ai:title', messages)
   },
   skins: {
     list: () => call<SkinEntry[]>('skins:list'),
@@ -232,6 +240,13 @@ export const api = {
     chooseFolder: () => call<string | null>('app:chooseFolder'),
     dataDir: () => call<string>('app:dataDir'),
     version: () => call<string>('app:version')
+  },
+  updates: {
+    state: () => call<UpdateState>('updates:state'),
+    check: () => call<UpdateState>('updates:check'),
+    download: () => call<UpdateState>('updates:download'),
+    install: () => call<UpdateState>('updates:install'),
+    openRelease: () => call<void>('updates:openRelease')
   },
   window: {
     minimize: () => call<void>('window:minimize'),

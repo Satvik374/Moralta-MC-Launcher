@@ -16,7 +16,8 @@ export const dirs = {
   backups: () => path.join(dataDir(), 'backups'),
   skins: () => path.join(dataDir(), 'skins'),
   diagnostics: () => path.join(dataDir(), 'diagnostics'),
-  assets: () => path.join(dataDir(), 'assets')
+  assets: () => path.join(dataDir(), 'assets'),
+  chats: () => path.join(dataDir(), 'chats')
 }
 
 export function ensureDirs(): void {

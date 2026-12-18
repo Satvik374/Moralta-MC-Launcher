@@ -269,6 +269,18 @@ class Writer {
       case TAG_SHORT:
         this.short(Number(value))
         break
+      case TAG_FLOAT: {
+        const b = Buffer.alloc(4)
+        b.writeFloatBE(Number(value))
+        this.push(b)
+        break
+      }
+      case TAG_DOUBLE: {
+        const b = Buffer.alloc(8)
+        b.writeDoubleBE(Number(value))
+        this.push(b)
+        break
+      }
       case TAG_LIST: {
         const list = value as unknown[]
         const itemType = list.length ? typeOf(list[0]) : TAG_END

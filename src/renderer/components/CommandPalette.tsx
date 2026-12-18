@@ -5,6 +5,7 @@ import {
   Boxes,
   Compass,
   Cpu,
+  Download,
   FolderOpen,
   Gauge,
   Globe2,
@@ -118,6 +119,14 @@ export default function CommandPalette(): JSX.Element | null {
         icon: FolderOpen,
         keywords: 'instances folder files disc',
         run: async () => api.app.openPath(await api.app.dataDir())
+      },
+      {
+        id: 'action-updates',
+        label: 'Check for launcher updates',
+        hint: 'Launcher',
+        icon: Download,
+        keywords: 'update upgrade version latest install release',
+        run: () => window.dispatchEvent(new Event('moralta:check-updates'))
       },
       {
         id: 'action-settings',

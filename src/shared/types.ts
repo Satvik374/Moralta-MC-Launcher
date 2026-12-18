@@ -105,6 +105,8 @@ export interface Settings {
   lastInstanceId?: string
   /** Set once the first-run "Import Minecraft data" prompt has been shown. */
   importOffered?: boolean
+  /** Look for a newer launcher release on start-up and download it in the background. */
+  autoUpdateCheck: boolean
 }
 
 export type SettingsPatch = Partial<Settings>
@@ -428,6 +430,8 @@ export interface DiagnosticBundle {
 export interface AiMessage {
   role: 'system' | 'user' | 'assistant'
   content: string
+  /** Image data URLs attached to a user message, sent to a vision-capable model. */
+  images?: string[]
 }
 
 export interface AiContext {
@@ -451,6 +455,25 @@ export interface AiAction {
 export interface AiReply {
   content: string
   actions: AiAction[]
+}
+
+/* ------------------------------ saved AI chats ------------------------------ */
+
+export interface AiChatMessage extends AiMessage {
+  actions?: AiAction[]
+}
+
+export interface AiChatSummary {
+  id: string
+  title: string
+  createdAt: number
+  updatedAt: number
+  messageCount: number
+  instanceId?: string
+}
+
+export interface AiChat extends AiChatSummary {
+  messages: AiChatMessage[]
 }
 
 export interface SkinEntry {
@@ -553,6 +576,42 @@ export interface InstalledModpack extends ModpackManifestEntry {
   instanceId: string
   installedAt: number
   versionId?: string
+}
+
+/* ------------------------------ launcher updates ----------------------------- */
+
+export type UpdatePhase =
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'available'
+  | 'downloading'
+  | 'ready'
+  | 'installing'
+  | 'error'
+
+export interface UpdateInfo {
+  available: boolean
+  currentVersion: string
+  latestVersion: string
+  releaseName?: string
+  notes?: string
+  publishedAt?: string
+  releaseUrl?: string
+  assetName?: string
+  assetSize?: number
+  assetUrl?: string
+}
+
+export interface UpdateState {
+  phase: UpdatePhase
+  currentVersion: string
+  info?: UpdateInfo
+  /** Download progress, 0-100. */
+  percent?: number
+  received?: number
+  total?: number
+  error?: string
 }
 
 export interface BotConnectInput {

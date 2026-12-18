@@ -440,10 +440,14 @@ export async function installProject(request: InstallRequest): Promise<InstallRe
   const primary = await downloadVersionFile(version, folder, version.name)
   installed.push({ ...primary, name: version.name })
 
-  // Resolve required dependencies one level at a time.
+  // Walk the whole required-dependency tree, breadth first: a dependency can have
+  // dependencies of its own, and the mod is unusable until all of them are present.
   const seen = new Set<string>([request.projectId])
   const queue = version.dependencies.filter((d) => d.dependency_type === 'required' && d.project_id)
-  for (const dependency of queue) {
+  let visited = 0
+  while (queue.length && visited < 40) {
+    visited += 1
+    const dependency = queue.shift()!
     if (!dependency.project_id || seen.has(dependency.project_id)) continue
     seen.add(dependency.project_id)
     try {
@@ -451,7 +455,7 @@ export async function installProject(request: InstallRequest): Promise<InstallRe
         `${MODRINTH}/project/${dependency.project_id}/version`
       )
       const depVersion = dependency.version_id
-        ? depVersions.find((v) => v.id === dependency.version_id)
+        ? (depVersions.find((v) => v.id === dependency.version_id) ?? pickVersion(depVersions, instance, projectType))
         : pickVersion(depVersions, instance, projectType)
       if (!depVersion) {
         warnings.push(`Dependency ${dependency.project_id} has no build for ${instance.mcVersion}.`)
@@ -461,17 +465,31 @@ export async function installProject(request: InstallRequest): Promise<InstallRe
       installed.push({ ...downloaded, name: depVersion.name })
       for (const transitive of depVersion.dependencies) {
         if (transitive.dependency_type === 'required' && transitive.project_id && !seen.has(transitive.project_id)) {
-          const tv = await fetchJson<ModrinthVersion[]>(`${MODRINTH}/project/${transitive.project_id}/version`)
-          const tvp = pickVersion(tv, instance, projectType)
-          if (tvp) {
-            const tvf = await downloadVersionFile(tvp, folder, tvp.name)
-            installed.push({ ...tvf, name: tvp.name })
-            seen.add(transitive.project_id)
-          }
+          queue.push(transitive)
         }
       }
     } catch (error) {
-      warnings.push(`Could not install dependency: ${(error as Error).message}`)
+      warnings.push(`Could not install dependency ${dependency.project_id}: ${(error as Error).message}`)
+    }
+  }
+  return { installed, warnings }
+}
+
+/** Modrinth projects a loader cannot run without; installed alongside the instance. */
+const loaderEssentials: Partial<Record<Instance['loader'], string[]>> = {
+  fabric: ['fabric-api']
+}
+
+export async function installLoaderEssentials(instance: Instance): Promise<InstallResult> {
+  const installed: { name: string; fileName: string }[] = []
+  const warnings: string[] = []
+  for (const projectId of loaderEssentials[instance.loader] ?? []) {
+    try {
+      const result = await installProject({ instanceId: instance.id, source: 'modrinth', projectId, projectType: 'mod' })
+      installed.push(...result.installed)
+      warnings.push(...result.warnings)
+    } catch (error) {
+      warnings.push(`Could not install ${projectId}: ${(error as Error).message}`)
     }
   }
   return { installed, warnings }

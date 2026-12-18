@@ -173,12 +173,11 @@ export function getActiveAccountRecord(): StoredAccount | undefined {
 export function upsertAccount(account: StoredAccount): StoredAccount {
   const database = loadDb()
   const existingIndex = database.accounts.findIndex((a) => a.id === account.id)
-  const record: StoredAccount = {
-    ...account,
-    refreshToken: account.refreshToken ? encrypt(account.refreshToken) : undefined,
-    accessToken: account.accessToken ? encrypt(account.accessToken) : undefined,
-    encrypted: true
-  }
+  // A caller that only updates profile fields must not wipe the stored tokens.
+  const tokens: Partial<StoredAccount> = {}
+  if (account.refreshToken !== undefined) tokens.refreshToken = encrypt(account.refreshToken)
+  if (account.accessToken !== undefined) tokens.accessToken = encrypt(account.accessToken)
+  const record: StoredAccount = { ...account, ...tokens, encrypted: true }
   if (existingIndex >= 0) database.accounts[existingIndex] = { ...database.accounts[existingIndex], ...record }
   else database.accounts.push(record)
   saveDb()

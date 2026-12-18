@@ -10,6 +10,7 @@ import {
   updateInstance
 } from './store'
 import { prepareInstanceFolders } from './layout'
+import { installLoaderEssentials } from './mods'
 import { versionIsInstalled } from './installer'
 import type { CreateInstanceInput, Instance } from '@shared/types'
 
@@ -52,6 +53,16 @@ export async function createInstance(input: CreateInstanceInput): Promise<Instan
   }
   prepareInstanceFolders(instance)
   addInstance(instance)
+  // A Fabric instance without Fabric API cannot load a single mod, so bring it and its
+  // required dependencies in with the instance instead of making the player fetch it.
+  if (instance.loader === 'fabric' || instance.loader === 'quilt') {
+    try {
+      await installLoaderEssentials(instance)
+    } catch (error) {
+      // Creating the instance must still succeed when the player is offline.
+      console.warn(`[moralta] loader essentials were not installed: ${(error as Error).message}`)
+    }
+  }
   return instance
 }
 
@@ -66,15 +77,16 @@ export function deleteInstance(id: string, deleteFiles: boolean): void {
   if (!instance) return
   removeInstance(id)
   if (deleteFiles && fs.existsSync(instance.path)) {
-    const root = path.resolve(dirs.instances())
+    const root = path.resolve(dirs.root())
     const target = path.resolve(instance.path)
-    if (target.startsWith(root) || target.includes('Moralta')) {
+    const insideOwnTree = target === root || target.startsWith(root + path.sep)
+    if (insideOwnTree) {
       try {
         fs.rmSync(instance.path, { recursive: true, force: true })
       } catch {
         /* files may be locked by a running game */
       }
-    } else if (!target.startsWith(root)) {
+    } else {
       // Custom location: only remove the instance metadata, never a user folder outside our tree.
       return
     }

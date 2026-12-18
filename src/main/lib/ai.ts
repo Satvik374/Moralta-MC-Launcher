@@ -122,9 +122,13 @@ interface ToolCall {
   function: { name: string; arguments: string }
 }
 
+type WirePart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string; detail?: 'auto' | 'low' | 'high' } }
+
 interface WireMessage {
   role: 'system' | 'user' | 'assistant' | 'tool'
-  content: string | null
+  content: string | null | WirePart[]
   tool_calls?: ToolCall[]
   tool_call_id?: string
   name?: string
@@ -146,6 +150,7 @@ function buildSystemPrompt(context?: AiContext): string {
     'When the user asks to add, install or remove mods, shaders, resource packs, datapacks or a modpack, call the matching tool instead of only describing the steps.',
     'Search first so you use real project ids, then install into the instance the user named. If no instance is named and the context names one, use it; if it is still ambiguous, ask which instance.',
     'Never claim something was installed unless a tool call confirmed it, and report warnings from the tool result.',
+    'The player can attach screenshots or photos (a crash dialog, a mod list, in-game settings, an error page): read the image itself, say briefly what it shows, and answer from what is visible in it. Never describe details you cannot actually see.',
     'Reply in Markdown: short headings, bullet or numbered lists, `inline code` for file names and commands, and fenced code blocks for logs or snippets.'
   ].join(' ')
   const facts: string[] = [`OS: ${process.platform} ${process.arch}. CPU: ${os.cpus()[0]?.model ?? 'unknown'}. RAM: ${Math.round(os.totalmem() / 1024 ** 3)} GB.`]
@@ -374,7 +379,21 @@ function summarize(actions: AiAction[]): string {
 export async function chat(messages: AiMessage[], context?: AiContext): Promise<AiReply> {
   const wire: WireMessage[] = [
     { role: 'system', content: buildSystemPrompt(context) },
-    ...messages.map((message) => ({ role: message.role, content: message.content }) as WireMessage)
+    ...messages.map((message): WireMessage => {
+      const images = (message.images ?? [])
+        .filter((url) => /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(url))
+        .slice(0, 4)
+      if (message.role === 'user' && images.length) {
+        return {
+          role: 'user',
+          content: [
+            { type: 'text', text: message.content || 'What do you see in this image?' },
+            ...images.map((url) => ({ type: 'image_url' as const, image_url: { url, detail: 'auto' as const } }))
+          ]
+        }
+      }
+      return { role: message.role, content: message.content }
+    })
   ]
   const actions: AiAction[] = []
   let toolsEnabled = true
@@ -422,6 +441,40 @@ export async function chat(messages: AiMessage[], context?: AiContext): Promise<
     false
   )
   return { content: (closing.content ?? '').trim() || summarize(actions), actions }
+}
+
+const FALLBACK_TITLE = 'New chat'
+
+/** Asks the model to name the conversation; falls back to the first question. */
+export async function suggestChatTitle(messages: AiMessage[]): Promise<string> {
+  const transcript = messages
+    .filter((message) => message.role !== 'system' && message.content?.trim())
+    .slice(0, 4)
+    .map((message) => `${message.role === 'user' ? 'Player' : 'Assistant'}: ${message.content.slice(0, 600)}`)
+    .join('\n')
+  try {
+    const reply = await requestChat(
+      [
+        {
+          role: 'system',
+          content:
+            'You name support chats in a Minecraft launcher. Reply with a title of at most five words that says what the conversation is about. No quotes, no markdown, no trailing punctuation, title case.'
+        },
+        { role: 'user', content: `Name this conversation:\n\n${transcript}` }
+      ],
+      false
+    )
+    const title = (reply.content ?? '')
+      .split('\n')[0]
+      .replace(/^[\s"'#*-]+|[\s"'.*]+$/g, '')
+      .slice(0, 60)
+      .trim()
+    if (title && title.toLowerCase() !== FALLBACK_TITLE.toLowerCase()) return title
+  } catch {
+    /* no key or endpoint down: the first question still makes a usable title */
+  }
+  const first = messages.find((message) => message.role === 'user')?.content?.trim() ?? ''
+  return first ? first.replace(/\s+/g, ' ').slice(0, 50) : FALLBACK_TITLE
 }
 
 export async function assistantContext(instanceId?: string): Promise<AiContext> {

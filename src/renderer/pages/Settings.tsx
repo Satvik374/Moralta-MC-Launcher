@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, FolderOpen, HardDrive, KeyRound, Palette, Save, ShieldCheck, Sparkles } from 'lucide-react'
+import { ExternalLink, FolderOpen, HardDrive, KeyRound, Palette, RefreshCw, Save, ShieldCheck, Sparkles } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
 import { Field, SectionHeader, Segmented, Toggle } from '@/components/ui'
@@ -476,6 +476,35 @@ export default function Settings(): JSX.Element {
                 A Minecraft: Java Edition launcher with instance management, Modrinth and CurseForge browsing, world
                 backups, skin tools, crash analysis and an AI assistant.
               </p>
+              <div className="divider" />
+              <div className="setting-row">
+                <div className="setting-row-info">
+                  <div className="setting-row-title">Launcher updates</div>
+                  <div className="setting-row-desc">
+                    Downloads the newest installer and restarts Moralta once it is installed.
+                  </div>
+                </div>
+                <div className="setting-control">
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => window.dispatchEvent(new Event('moralta:check-updates'))}
+                  >
+                    <RefreshCw size={13} /> Check for updates
+                  </button>
+                </div>
+              </div>
+              <div className="setting-row">
+                <div className="setting-row-info">
+                  <div className="setting-row-title">Check automatically on start-up</div>
+                  <div className="setting-row-desc">A new release is downloaded in the background; you choose when to install.</div>
+                </div>
+                <div className="setting-control">
+                  <Toggle
+                    checked={settings.autoUpdateCheck}
+                    onChange={(value) => void patch({ autoUpdateCheck: value })}
+                  />
+                </div>
+              </div>
               <div className="divider" />
               <div className="row gap-8 wrap">
                 <button className="btn btn-sm" onClick={() => void api.app.openPath(path)}>

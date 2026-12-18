@@ -4,6 +4,38 @@ All notable changes to Moralta are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Fabric API comes with the instance** — creating a Fabric instance now installs
+  Fabric API (and anything it requires) into its `mods` folder before you ever
+  press Play, so mods work on the first launch instead of crashing on a missing
+  dependency. Instance creation still succeeds offline; the mod simply is not
+  there until the next install.
+- **Dependencies complete themselves** — installing a mod now walks the whole
+  required-dependency tree, not just one level, so a mod whose dependency has its
+  own dependency still arrives playable. Failures are reported as warnings
+  instead of aborting the install.
+- **Saved AI chats** — every conversation with the assistant is written to
+  `chats/<id>.json` in the launcher data folder as you go, reopens on your next
+  visit, and is listed in a sidebar with its message count and age. Each new chat
+  is named by the model (a five-word title from what you asked), and chats can be
+  deleted from the list.
+- **Images in the AI assistant** — attach a screenshot or photo from the paperclip
+  button, paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd>, or drop a file on the chat.
+  Up to four images per message, scaled down to a 1568 px long edge before they
+  are sent, so a crash dialog's text stays readable without uploading a 4K
+  capture. The chat shows what you attached, and the model answers from the
+  picture — a Java error box, a mod list, an in-game settings screen.
+- **Launcher updates inside the app** — Settings → About now has a Check for
+  updates button, and the launcher looks for a newer release on start-up (the
+  toggle next to it turns that off). The newest GitHub release is compared with
+  the installed version, its `.msi` is downloaded in the background with a
+  progress bar, and a pop-up offers Install and restart: Moralta closes, runs the
+  installer, and reopens on the new version by itself. Installation is blocked
+  while Minecraft is running, and the release notes are one click away.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

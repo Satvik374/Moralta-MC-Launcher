@@ -77,7 +77,8 @@ import {
 } from './lib/worlds'
 import { discoverLanServers, pingMany, pingServer, readServersDat, writeServersDat } from './lib/servers'
 import { analyzeLogFile, exportDiagnostics } from './lib/crash'
-import { assistantContext, chat } from './lib/ai'
+import { assistantContext, chat, suggestChatTitle } from './lib/ai'
+import { deleteChat, getChat, listChats, saveChat } from './lib/chats'
 import {
   applySkinLocally,
   applySkinToAccount,
@@ -93,6 +94,7 @@ import { deleteScreenshot, listScreenshots, readScreenshot } from './lib/screens
 import { botStatus, startBot, stopBot } from './lib/bot-viewer'
 import { detectLaunchers, runImport } from './lib/imports'
 import { fetchNews } from './lib/news'
+import { checkForUpdates, downloadUpdate, installUpdate, openReleasePage, updateState } from './lib/updater'
 import { systemInfo, systemStats } from './lib/system'
 import { applyProfile, compareProfiles, profiles } from './lib/performance'
 import type {
@@ -345,6 +347,11 @@ export function registerIpc(): void {
   /* ---------------- ai ---------------- */
   handle('ai:chat', (messages, context) => chat(messages as AiMessage[], context as never))
   handle('ai:context', (instanceId) => assistantContext(instanceId as string | undefined))
+  handle('ai:chats', () => listChats())
+  handle('ai:chatGet', (id) => getChat(id as string))
+  handle('ai:chatSave', (chat) => saveChat(chat as never))
+  handle('ai:chatDelete', (id) => deleteChat(id as string))
+  handle('ai:title', (messages) => suggestChatTitle(messages as AiMessage[]))
 
   /* ---------------- skins ---------------- */
   handle('skins:list', () => getSkins())
@@ -400,6 +407,13 @@ export function registerIpc(): void {
     return true
   })
   handle('app:version', () => app.getVersion())
+
+  /* ---------------- launcher updates ---------------- */
+  handle('updates:state', () => updateState())
+  handle('updates:check', () => checkForUpdates())
+  handle('updates:download', () => downloadUpdate())
+  handle('updates:install', () => installUpdate())
+  handle('updates:openRelease', () => openReleasePage())
   handle('window:minimize', () => {
     BrowserWindow.getFocusedWindow()?.minimize()
   })

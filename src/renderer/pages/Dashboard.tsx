@@ -7,6 +7,7 @@ import {
   Play,
   Plus,
   Server,
+  Shirt,
   Settings2,
   Square,
   Sparkles,
@@ -54,9 +55,13 @@ export default function Dashboard(): JSX.Element {
   }, [])
 
   return (
-    <div className="page">
+    <div className="page dashboard-page">
       <section className="hero">
-        <div>
+        <div className="hero-copy">
+          <div className="hero-kicker">
+            <span className={`hero-kicker-dot ${instance?.installed ? 'ready' : ''}`} />
+            {instance ? (instance.installed ? 'Ready when you are' : 'First launch setup') : 'Your next adventure starts here'}
+          </div>
           {instance ? (
             <>
               <h1 className="hero-title">{instance.name}</h1>
@@ -125,35 +130,45 @@ export default function Dashboard(): JSX.Element {
           </div>
         </div>
 
-        <div className="hero-side">
+        <div className="hero-side" aria-label="System usage">
+          <div className="hero-world" aria-hidden="true">
+            <span className="hero-world-star star-one" />
+            <span className="hero-world-star star-two" />
+            <span className="hero-world-cloud cloud-one" />
+            <span className="hero-world-cloud cloud-two" />
+            <span className="hero-world-island" />
+            <span className="hero-world-cube cube-one" />
+            <span className="hero-world-cube cube-two" />
+            <span className="hero-world-tree"><i /></span>
+          </div>
           <Monitor compact />
         </div>
       </section>
 
       <div className="stats-grid mt-20">
-        <div className="stat">
+        <div className="stat home-stat">
           <div className="stat-label">Instances</div>
           <div className="stat-value">{instances.length}</div>
           <div className="stat-note">{instances.filter((i) => i.installed).length} ready to play</div>
         </div>
-        <div className="stat">
+        <div className="stat home-stat">
           <div className="stat-label">Total playtime</div>
           <div className="stat-value">{playtime(totalPlaytime)}</div>
           <div className="stat-note">Across all instances</div>
         </div>
-        <div className="stat">
+        <div className="stat home-stat">
           <div className="stat-label">Accounts</div>
           <div className="stat-value">{accounts.length}</div>
           <div className="stat-note">{accounts.find((a) => a.active)?.name ?? 'None active'}</div>
         </div>
-        <div className="stat">
+        <div className="stat home-stat">
           <div className="stat-label">System memory</div>
           <div className="stat-value">{Math.round((system?.totalRamMb ?? 0) / 1024)} GB</div>
           <div className="stat-note">{system?.gpu ?? 'Detecting GPU…'}</div>
         </div>
       </div>
 
-      <div className="row between mt-24 mb-16">
+      <div className="row between mt-24 mb-16 dashboard-section-head">
         <div className="row gap-8">
           <Clock size={16} className="muted" />
           <h2>Jump back in</h2>
@@ -184,7 +199,7 @@ export default function Dashboard(): JSX.Element {
 
       <div className="row gap-16 mt-24" style={{ alignItems: 'stretch', flexWrap: 'wrap' }}>
         <div className="grow" style={{ flexBasis: 480 }}>
-          <div className="row between mb-16">
+          <div className="row between mb-16 dashboard-section-head">
             <div className="row gap-8">
               <Newspaper size={16} className="muted" />
               <h2>Minecraft news</h2>
@@ -230,7 +245,7 @@ export default function Dashboard(): JSX.Element {
         </div>
 
         <div className="grow" style={{ flexBasis: 380 }}>
-          <div className="row between mb-16">
+          <div className="row between mb-16 dashboard-section-head">
             <div className="row gap-8">
               <Server size={16} className="muted" />
               <h2>Servers</h2>
@@ -289,21 +304,37 @@ export default function Dashboard(): JSX.Element {
         <Monitor />
       </div>
 
-      <div className="row gap-12 wrap mb-20">
-        <button className="btn" onClick={() => navigate('browse')}>
-          <Sparkles size={15} /> Browse mods
-        </button>
-        <button className="btn" onClick={() => navigate('modpacks')}>
-          <Gamepad2 size={15} /> Install a modpack
-        </button>
-        <button className="btn" onClick={() => navigate('performance')}>
-          <Settings2 size={15} /> Boost performance
-        </button>
-        <button className="btn" onClick={() => navigate('skins')}>
-          Change your skin
-        </button>
-        <span className="muted tiny">{formatNumber(news.length)} news items cached</span>
-      </div>
+      <section className="dashboard-tools mb-20">
+        <div className="dashboard-tools-heading">
+          <div>
+            <h2>Make the game yours</h2>
+            <p>Build a setup that feels like your world.</p>
+          </div>
+          <span className="dashboard-news-count">{formatNumber(news.length)} news stories</span>
+        </div>
+        <div className="dashboard-tools-grid">
+          <button className="dashboard-tool" onClick={() => navigate('browse')}>
+            <span className="dashboard-tool-icon mods"><Sparkles size={18} /></span>
+            <span className="dashboard-tool-copy"><strong>Find mods</strong><small>New ideas for your next world</small></span>
+            <ArrowUpRight className="dashboard-tool-arrow" size={16} />
+          </button>
+          <button className="dashboard-tool" onClick={() => navigate('modpacks')}>
+            <span className="dashboard-tool-icon packs"><Gamepad2 size={18} /></span>
+            <span className="dashboard-tool-copy"><strong>Try a modpack</strong><small>A whole new way to play</small></span>
+            <ArrowUpRight className="dashboard-tool-arrow" size={16} />
+          </button>
+          <button className="dashboard-tool" onClick={() => navigate('performance')}>
+            <span className="dashboard-tool-icon performance"><Settings2 size={18} /></span>
+            <span className="dashboard-tool-copy"><strong>Tune performance</strong><small>Get more from your system</small></span>
+            <ArrowUpRight className="dashboard-tool-arrow" size={16} />
+          </button>
+          <button className="dashboard-tool" onClick={() => navigate('skins')}>
+            <span className="dashboard-tool-icon skins"><Shirt size={18} /></span>
+            <span className="dashboard-tool-copy"><strong>Change your skin</strong><small>Show up as yourself</small></span>
+            <ArrowUpRight className="dashboard-tool-arrow" size={16} />
+          </button>
+        </div>
+      </section>
     </div>
   )
 }
