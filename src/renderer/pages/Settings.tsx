@@ -1,16 +1,30 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, FolderOpen, HardDrive, KeyRound, Palette, RefreshCw, Save, ShieldCheck, Sparkles } from 'lucide-react'
+import {
+  Download,
+  ExternalLink,
+  FolderOpen,
+  Gamepad2,
+  HardDrive,
+  Info,
+  KeyRound,
+  Palette,
+  Plug,
+  RefreshCw,
+  Save,
+  ShieldCheck,
+  Sparkles
+} from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
 import { Field, SectionHeader, Segmented, Toggle } from '@/components/ui'
 import type { JavaRuntime } from '@shared/types'
 
 const sections = [
-  { id: 'appearance', label: 'Appearance' },
-  { id: 'game', label: 'Game & Java' },
-  { id: 'downloads', label: 'Downloads & backups' },
-  { id: 'integrations', label: 'Integrations' },
-  { id: 'about', label: 'About' }
+  { id: 'appearance', label: 'Appearance', icon: Palette },
+  { id: 'game', label: 'Game & Java', icon: Gamepad2 },
+  { id: 'downloads', label: 'Downloads & backups', icon: Download },
+  { id: 'integrations', label: 'Integrations', icon: Plug },
+  { id: 'about', label: 'About', icon: Info }
 ] as const
 
 const accents = ['#e08a44', '#b9622a', '#93b98c', '#6f8f8a', '#d8a54a', '#d9776a', '#8f9bb3', '#c9c0ae']
@@ -43,7 +57,8 @@ export default function Settings(): JSX.Element {
               className={section === entry.id ? 'active' : ''}
               onClick={() => setSection(entry.id)}
             >
-              {entry.label}
+              <entry.icon size={15} strokeWidth={1.8} />
+              <span>{entry.label}</span>
             </button>
           ))}
         </div>
@@ -272,7 +287,7 @@ export default function Settings(): JSX.Element {
                 <div className="panel-title">Downloads</div>
                 <div className="setting-row">
                   <div className="setting-row-info">
-                    <div className="setting-row-title">Parallel downloads</div>
+                    <div className="setting-row-title">Parallel downloads — {settings.downloadConcurrency}</div>
                     <div className="setting-row-desc">Higher is faster on good connections; lower if the network struggles.</div>
                   </div>
                   <div className="setting-control">

@@ -10,7 +10,7 @@ import {
   Settings as SettingsIcon,
   Shirt,
   ShieldAlert,
-  Sparkles,
+  Server,
   UserRound
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -25,7 +25,7 @@ const items: { id: PageName; label: string; icon: LucideIcon; group: string }[] 
   { id: 'browse', label: 'Browse', icon: Compass, group: 'Library' },
   { id: 'modpacks', label: 'Modpacks', icon: Package2, group: 'Library' },
   { id: 'worlds', label: 'Worlds', icon: Globe2, group: 'Library' },
-  { id: 'servers', label: 'Servers', icon: Sparkles, group: 'Library' },
+  { id: 'servers', label: 'Servers', icon: Server, group: 'Library' },
   { id: 'skins', label: 'Skins', icon: Shirt, group: 'Library' },
   { id: 'accounts', label: 'Accounts', icon: UserRound, group: 'Player' },
   { id: 'performance', label: 'Performance', icon: Gauge, group: 'Player' },

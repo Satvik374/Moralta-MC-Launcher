@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Boxes, Compass, Download, ExternalLink, Maximize2, Search, SlidersHorizontal } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
-import { Modal, SectionHeader, Segmented, Spinner } from '@/components/ui'
+import { Modal, SectionHeader, Segmented, SkeletonCards, Spinner } from '@/components/ui'
 import { VersionPicker } from '@/components/VersionPicker'
 import { Lightbox } from '@/components/Lightbox'
 import { formatNumber, loaderLabel, stripMarkdown } from '@/lib/format'
@@ -253,9 +253,11 @@ export default function Browse(): JSX.Element {
           <p className="muted">{error}</p>
         </div>
       ) : loading && hits.length === 0 ? (
-        <div className="row gap-8 muted" style={{ padding: 40, justifyContent: 'center' }}>
-          <Spinner /> Searching{' '}
-          {settings?.curseforgeEnabled && settings.curseforgeKey.trim() ? 'marketplaces' : 'Modrinth'}…
+        <div className="col gap-12">
+          <div className="row gap-8 muted small">
+            <Spinner size={15} /> Searching {settings?.curseforgeEnabled && settings.curseforgeKey.trim() ? 'marketplaces' : 'Modrinth'}…
+          </div>
+          <SkeletonCards count={8} />
         </div>
       ) : hits.length === 0 ? (
         <div className="empty">
@@ -265,7 +267,8 @@ export default function Browse(): JSX.Element {
         </div>
       ) : (
         <>
-          <div className="card-grid">
+          {loading && <div className="busy-line" role="status" aria-label="Updating results" />}
+          <div className={`card-grid${loading ? ' is-refreshing' : ''}`}>
             {hits.map((hit) => (
               <div key={hit.id} className="card card-hover browse-card" onClick={() => void openDetail(hit)}>
                 <div className="browse-card-head">

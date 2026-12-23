@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Archive, Download, Globe2, HardDrive, RefreshCw, Save, Trash2, Upload } from 'lucide-react'
+import { Archive, Copy, Download, Globe2, HardDrive, MoreHorizontal, Pencil, RefreshCw, Save, Trash2, Upload } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
-import { EmptyState, SectionHeader, Spinner } from '@/components/ui'
+import { ConfirmDialog, EmptyState, PromptDialog, SectionHeader, Spinner } from '@/components/ui'
 import { formatBytes, relativeTime } from '@/lib/format'
 import type { BackupInfo, WorldInfo } from '@shared/types'
 
@@ -16,6 +16,9 @@ export default function Worlds(): JSX.Element {
   const [backups, setBackups] = useState<BackupInfo[]>([])
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState('')
+  const [toDelete, setToDelete] = useState<WorldInfo | null>(null)
+  const [toRename, setToRename] = useState<WorldInfo | null>(null)
+  const [toRestore, setToRestore] = useState<BackupInfo | null>(null)
 
   const instance = instances.find((i) => i.id === activeInstanceId)
 
@@ -187,56 +190,34 @@ export default function Worlds(): JSX.Element {
                           Backup
                         </button>
                         {worldBackups[0] && (
-                          <button
-                            className="btn btn-sm"
-                            onClick={async () => {
-                              if (!window.confirm('Restore the newest backup? The current world is saved first.')) return
-                              try {
-                                await api.worlds.restore(instance.id, worldBackups[0].id)
-                                toast('World restored', 'success')
-                                await load()
-                              } catch (error) {
-                                toast((error as Error).message, 'error')
-                              }
-                            }}
-                          >
+                          <button className="btn btn-sm" onClick={() => setToRestore(worldBackups[0])}>
                             Restore
                           </button>
                         )}
-                        <button
-                          className="btn btn-sm"
-                          onClick={async () => {
-                            const name = window.prompt('Rename world', world.name)
-                            if (name) {
-                              await api.worlds.rename(instance.id, world.folder, name)
-                              await load()
-                            }
-                          }}
-                        >
-                          Rename
-                        </button>
-                        <button
-                          className="btn btn-sm"
-                          onClick={async () => {
-                            await api.worlds.duplicate(instance.id, world.folder)
-                            toast('World duplicated', 'success')
-                            await load()
-                          }}
-                        >
-                          Duplicate
-                        </button>
-                        <button className="btn btn-sm" onClick={() => void api.worlds.export(instance.id, world.folder)}>
-                          <Download size={13} /> Export
-                        </button>
-                        <button
-                          className="icon-btn danger"
-                          onClick={async () => {
-                            if (!window.confirm(`Delete "${world.name}"? This cannot be undone.`)) return
-                            await api.worlds.remove(instance.id, world.folder)
-                            await load()
-                          }}
-                        >
-                          <Trash2 size={14} />
+                        <details className="menu">
+                          <summary className="icon-btn" title="More world actions" aria-label={`More actions for ${world.name}`}>
+                            <MoreHorizontal size={16} />
+                          </summary>
+                          <div className="menu-panel">
+                            <button onClick={() => setToRename(world)}>
+                              <Pencil size={14} /> Rename
+                            </button>
+                            <button
+                              onClick={async () => {
+                                await api.worlds.duplicate(instance.id, world.folder)
+                                toast('World duplicated', 'success')
+                                await load()
+                              }}
+                            >
+                              <Copy size={14} /> Duplicate
+                            </button>
+                            <button onClick={() => void api.worlds.export(instance.id, world.folder)}>
+                              <Download size={14} /> Export
+                            </button>
+                          </div>
+                        </details>
+                        <button className="icon-btn danger" title="Delete world" aria-label={`Delete ${world.name}`} onClick={() => setToDelete(world)}>
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </div>
@@ -250,12 +231,13 @@ export default function Worlds(): JSX.Element {
                             </span>
                             <button
                               className="btn btn-sm btn-ghost"
+                              title="Delete this backup"
                               onClick={async () => {
                                 await api.worlds.deleteBackup(backup.id)
                                 await load()
                               }}
                             >
-                              Delete
+                              <Trash2 size={13} /> Delete
                             </button>
                           </div>
                         ))}
@@ -268,6 +250,59 @@ export default function Worlds(): JSX.Element {
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        title="Delete this world?"
+        text={`“${toDelete?.name ?? 'This world'}” and its files will be permanently removed. This cannot be undone.`}
+        confirmLabel="Delete world"
+        danger
+        onClose={() => setToDelete(null)}
+        onConfirm={async () => {
+          if (!toDelete || !instance) return
+          try {
+            await api.worlds.remove(instance.id, toDelete.folder)
+            toast('World deleted', 'success')
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(toRestore)}
+        title="Restore this backup?"
+        text="The current world is backed up first, then replaced with this backup."
+        confirmLabel="Restore backup"
+        onClose={() => setToRestore(null)}
+        onConfirm={async () => {
+          if (!toRestore || !instance) return
+          try {
+            await api.worlds.restore(instance.id, toRestore.id)
+            toast('World restored', 'success')
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
+      <PromptDialog
+        open={Boolean(toRename)}
+        title="Rename world"
+        label="World name"
+        initial={toRename?.name ?? ''}
+        confirmLabel="Rename"
+        onClose={() => setToRename(null)}
+        onSubmit={async (name) => {
+          if (!toRename || !instance) return
+          try {
+            await api.worlds.rename(instance.id, toRename.folder, name)
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
     </div>
   )
 }

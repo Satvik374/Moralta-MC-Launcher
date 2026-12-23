@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Check, ExternalLink, KeyRound, Plus, ShieldCheck, Trash2, UserRound, Wifi } from 'lucide-react'
+import { Check, ChevronDown, Copy, ExternalLink, KeyRound, Plus, ShieldCheck, Trash2, UserRound, Wifi } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
-import { EmptyState, Field, Modal, SectionHeader, Spinner } from '@/components/ui'
+import { ConfirmDialog, EmptyState, Field, Modal, SectionHeader, Spinner } from '@/components/ui'
 import { formatDate } from '@/lib/format'
 import OfflineLoginModal from '@/components/OfflineLogin'
-import type { AuthDeviceCode } from '@shared/types'
+import type { Account, AuthDeviceCode } from '@shared/types'
 
 export default function Accounts(): JSX.Element {
   const accounts = useApp((s) => s.accounts)
@@ -16,6 +16,7 @@ export default function Accounts(): JSX.Element {
   const [polling, setPolling] = useState(false)
   const [starting, setStarting] = useState(false)
   const [offlineOpen, setOfflineOpen] = useState(false)
+  const [removeTarget, setRemoveTarget] = useState<Account | null>(null)
   const [clientId, setClientId] = useState(settings?.microsoftClientId ?? '')
 
   useEffect(() => {
@@ -91,8 +92,8 @@ export default function Accounts(): JSX.Element {
       ) : (
         <div className="col gap-12">
           {accounts.map((account) => (
-            <div key={account.id} className="card card-pad row gap-16 wrap">
-              <div className="avatar" style={{ width: 52, height: 52, borderRadius: 14 }}>
+            <div key={account.id} className={`card account-profile row gap-16 wrap${account.active ? ' is-active' : ''}`}>
+              <div className="avatar account-avatar">
                 {account.skinUrl ? (
                   <div
                     className="skin-face"
@@ -103,8 +104,8 @@ export default function Accounts(): JSX.Element {
                 )}
               </div>
               <div className="grow min-w-0">
-                <div className="row gap-8">
-                  <span className="strong">{account.name}</span>
+                <div className="row gap-8 wrap">
+                  <span className="strong account-name">{account.name}</span>
                   {account.active && (
                     <span className="badge green">
                       <Check size={10} /> Active
@@ -132,11 +133,9 @@ export default function Accounts(): JSX.Element {
                 )}
                 <button
                   className="icon-btn danger"
-                  onClick={async () => {
-                    if (!window.confirm(`Remove ${account.name}?`)) return
-                    await api.accounts.remove(account.id)
-                    await refreshAccounts()
-                  }}
+                  title={`Remove ${account.name}`}
+                  aria-label={`Remove ${account.name}`}
+                  onClick={() => setRemoveTarget(account)}
                 >
                   <Trash2 size={15} />
                 </button>
@@ -146,33 +145,37 @@ export default function Accounts(): JSX.Element {
         </div>
       )}
 
-      <div className="card card-pad mt-24 col gap-12">
+      <div className="card card-pad mt-24 col gap-12 security-note">
         <div className="row gap-8">
-          <ShieldCheck size={16} style={{ color: 'var(--green)' }} />
+          <ShieldCheck size={17} className="security-icon" />
           <span className="strong">How your tokens are protected</span>
         </div>
         <p className="muted small">
-          Microsoft refresh and access tokens are encrypted with the operating system keystore (Electron safeStorage) and
-          stored only on this computer. Nothing is sent anywhere except to Microsoft and Mojang when you sign in or launch
-          the game. You can remove an account at any time and its tokens are deleted immediately.
+          Sign-in tokens are encrypted with the operating system keystore and stay on this computer. They go only to
+          Microsoft and Mojang. Removing an account deletes its tokens immediately.
         </p>
-        <Field
-          label="Microsoft client ID"
-          hint="Uses the public Xbox Live client by default. Point this at your own Azure application if you prefer."
-        >
-          <div className="row gap-8">
-            <input className="input mono" value={clientId} onChange={(event) => setClientId(event.target.value)} />
-            <button
-              className="btn btn-sm"
-              onClick={async () => {
-                await api.settings.update({ microsoftClientId: clientId })
-                toast('Client ID saved', 'success')
-              }}
-            >
-              Save
-            </button>
-          </div>
-        </Field>
+        <details className="advanced-disclosure">
+          <summary>
+            <ChevronDown size={14} /> Advanced: Microsoft client ID
+          </summary>
+          <Field
+            label="Microsoft client ID"
+            hint="Uses the public Xbox Live client by default. Use your own Azure application if you prefer."
+          >
+            <div className="row gap-8">
+              <input className="input mono" value={clientId} onChange={(event) => setClientId(event.target.value)} />
+              <button
+                className="btn btn-sm"
+                onClick={async () => {
+                  await api.settings.update({ microsoftClientId: clientId })
+                  toast('Client ID saved', 'success')
+                }}
+              >
+                Save
+              </button>
+            </div>
+          </Field>
+        </details>
       </div>
 
       <Modal
@@ -196,30 +199,68 @@ export default function Accounts(): JSX.Element {
         }
       >
         {device && (
-          <div className="col gap-16">
-            <div className="card card-pad" style={{ textAlign: 'center' }}>
-              <div className="panel-title">Your code</div>
-              <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '0.12em', fontFamily: 'monospace' }}>
-                {device.userCode}
+          <div className="signin-steps">
+            <div className="signin-step">
+              <span className="step-number">1</span>
+              <div className="grow">
+                <div className="strong small">Copy this code</div>
+                <div className="signin-code">{device.userCode}</div>
+                <div className="row between gap-8 wrap mt-8">
+                  <span className="muted small">Expires in {Math.round(device.expiresIn / 60)} minutes</span>
+                  <button
+                    className="btn btn-sm"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(device.userCode).catch(() => undefined)
+                      toast('Code copied', 'success')
+                    }}
+                  >
+                    <Copy size={13} /> Copy code
+                  </button>
+                </div>
               </div>
-              <div className="muted small mt-8">Expires in {Math.round(device.expiresIn / 60)} minutes</div>
             </div>
-            <button className="btn btn-primary btn-block" onClick={() => void api.app.openExternal(device.verificationUri)}>
-              <ExternalLink size={15} /> Open {device.verificationUri.replace('https://', '')}
-            </button>
-            <div className="row gap-8 muted small">
-              {polling ? <Spinner size={14} /> : <KeyRound size={14} />}
-              {polling ? 'Waiting for you to approve the sign-in…' : 'Sign-in paused'}
+            <div className="signin-step">
+              <span className="step-number">2</span>
+              <div className="grow col gap-8">
+                <div className="strong small">Open the Microsoft sign-in page</div>
+                <button className="btn btn-primary btn-block" onClick={() => void api.app.openExternal(device.verificationUri)}>
+                  <ExternalLink size={15} /> Open {device.verificationUri.replace('https://', '')}
+                </button>
+              </div>
+            </div>
+            <div className="signin-step">
+              <span className="step-number">3</span>
+              <div className="grow col gap-8">
+                <div className="strong small">Approve the sign-in</div>
+                <div className="row gap-8 muted small">
+                  {polling ? <Spinner size={14} /> : <KeyRound size={14} />}
+                  {polling ? 'Waiting for you to approve the sign-in…' : 'Sign-in paused'}
+                </div>
+              </div>
             </div>
             <p className="muted tiny">
-              If Microsoft reports that device-code sign-in is not enabled, create your own free Azure app registration,
-              enable public client flows, and paste its client ID in the field behind this dialog.
+              If Microsoft says device-code sign-in is not enabled, add your own free Azure app registration, enable
+              public client flows, and paste its client ID under Advanced on the Accounts page.
             </p>
           </div>
         )}
       </Modal>
 
       <OfflineLoginModal open={offlineOpen} onClose={() => setOfflineOpen(false)} />
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        title="Remove this account?"
+        text={`${removeTarget?.name ?? 'This account'} will be signed out. Its saved tokens are deleted from this computer.`}
+        confirmLabel="Remove account"
+        danger
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={async () => {
+          if (!removeTarget) return
+          await api.accounts.remove(removeTarget.id)
+          toast('Account removed', 'success')
+          await refreshAccounts()
+        }}
+      />
     </div>
   )
 }

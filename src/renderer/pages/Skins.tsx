@@ -54,7 +54,7 @@ export default function Skins(): JSX.Element {
     <div className="page">
       <SectionHeader
         title="Skins"
-        subtitle="Keep a library of skins, preview them in 3D-ish detail and apply them to your account or an offline instance."
+        subtitle="Keep a library of skins, preview the front view and apply a skin to your account or an instance."
         actions={
           <>
             <button className="btn" onClick={() => fileInput.current?.click()}>
@@ -98,9 +98,12 @@ export default function Skins(): JSX.Element {
         />
       ) : (
         <>
-      <div className="card card-pad">
+      <div className="card card-pad skin-showcase">
         <div className="skin-stage wrap">
-          <SkinPreview src={current?.dataUrl} model={current?.model ?? model} />
+          <div className="skin-preview-wrap">
+            <SkinPreview src={current?.dataUrl} model={current?.model ?? model} />
+            <span className="skin-view-label">Front view</span>
+          </div>
           <div className="col gap-12 grow" style={{ minWidth: 260 }}>
             <div>
               <div className="panel-title">Selected skin</div>
@@ -208,7 +211,7 @@ export default function Skins(): JSX.Element {
 
       <div className="row between mt-24 mb-12">
         <h2>Your library</h2>
-        <span className="muted small">{skins.length} skins</span>
+        <span className="muted small">{skins.length} {skins.length === 1 ? 'skin' : 'skins'}</span>
       </div>
 
       {skins.length === 0 ? (
@@ -228,7 +231,7 @@ export default function Skins(): JSX.Element {
             <button
               key={skin.id}
               className={`card card-hover skin-card ${selected === skin.id ? 'active' : ''}`}
-              style={selected === skin.id ? { borderColor: 'var(--accent)' } : undefined}
+              aria-pressed={selected === skin.id}
               onClick={() => setSelected(skin.id)}
             >
               <div className="skin-thumb">

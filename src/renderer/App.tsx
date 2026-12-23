@@ -30,20 +30,12 @@ import type { DownloadProgress } from '@shared/types'
 function Background({ mode }: { mode: string }): JSX.Element {
   return (
     <div className="bg-layer" aria-hidden>
-      {mode === 'minimal' ? (
+      {mode === 'landscape' ? (
+        <div className="bg-landscape" />
+      ) : mode === 'minimal' ? (
         <div className="bg-grid" />
       ) : (
-        <>
-          <div className="bg-aurora">
-            <div className="bg-blob one" />
-            <div className="bg-blob two" />
-            <div className="bg-blob three" />
-          </div>
-          {mode !== 'minimal' && <div className="bg-image" />}
-          {mode === 'landscape' && <div className="bg-landscape" />}
-          <div className="bg-grid" />
-          <div className="bg-noise" />
-        </>
+        <div className="bg-aurora" />
       )}
     </div>
   )
@@ -130,6 +122,15 @@ export default function App(): JSX.Element {
     if (!settings) return
     root.dataset.theme = settings.theme
     root.style.setProperty('--accent', settings.accent)
+    // Pick dark or light ink for the accent button so every accent stays readable.
+    const hex = settings.accent.replace('#', '')
+    const rgb = [0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255)
+    const channel = (value: number): number => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+    const luminance = 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2])
+    const darkInk = 0.2126 * channel(0.07) + 0.7152 * channel(0.06) + 0.0722 * channel(0.045)
+    const contrastDark = (luminance + 0.05) / (darkInk + 0.05)
+    const contrastLight = 1.05 / (luminance + 0.05)
+    root.style.setProperty('--accent-ink', contrastDark >= contrastLight ? '#14110c' : '#fffdf8')
     root.dataset.flat = String(settings.reduceTransparency)
     root.classList.toggle('no-anim', !settings.animations)
   }, [settings])

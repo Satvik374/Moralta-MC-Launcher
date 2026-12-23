@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 export function Spinner({ size = 18 }: { size?: number }): JSX.Element {
   return <span className="spinner" style={{ width: size, height: size }} />
@@ -233,4 +233,136 @@ export function SectionHeader({
 
 export function Badge({ children, tone }: { children: ReactNode; tone?: string }): JSX.Element {
   return <span className={`badge ${tone ?? ''}`}>{children}</span>
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  text,
+  confirmLabel = 'Confirm',
+  danger,
+  onConfirm,
+  onClose
+}: {
+  open: boolean
+  title: string
+  text: string
+  confirmLabel?: string
+  danger?: boolean
+  onConfirm: () => void | Promise<void>
+  onClose: () => void
+}): JSX.Element {
+  const [busy, setBusy] = useState(false)
+  const run = async (): Promise<void> => {
+    setBusy(true)
+    try {
+      await onConfirm()
+      onClose()
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal
+      open={open}
+      onClose={busy ? () => undefined : onClose}
+      title={title}
+      footer={
+        <>
+          <button className="btn" disabled={busy} onClick={onClose}>
+            Cancel
+          </button>
+          <button className={`btn ${danger ? 'btn-danger-solid' : 'btn-primary'}`} disabled={busy} onClick={() => void run()}>
+            {busy && <Spinner size={14} />} {confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <p className="confirm-text">{text}</p>
+    </Modal>
+  )
+}
+
+export function PromptDialog({
+  open,
+  title,
+  label,
+  initial,
+  confirmLabel = 'Save',
+  onSubmit,
+  onClose
+}: {
+  open: boolean
+  title: string
+  label: string
+  initial: string
+  confirmLabel?: string
+  onSubmit: (value: string) => void | Promise<void>
+  onClose: () => void
+}): JSX.Element {
+  const [value, setValue] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (open) setValue(initial)
+  }, [open, initial])
+  const run = async (): Promise<void> => {
+    if (!value.trim()) return
+    setBusy(true)
+    try {
+      await onSubmit(value.trim())
+      onClose()
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal
+      open={open}
+      onClose={busy ? () => undefined : onClose}
+      title={title}
+      footer={
+        <>
+          <button className="btn" disabled={busy} onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn btn-primary" disabled={busy || !value.trim()} onClick={() => void run()}>
+            {busy && <Spinner size={14} />} {confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <Field label={label}>
+        <input
+          className="input"
+          value={value}
+          autoFocus
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              void run()
+            }
+          }}
+        />
+      </Field>
+    </Modal>
+  )
+}
+
+export function SkeletonCards({ count = 8, className = 'card-grid' }: { count?: number; className?: string }): JSX.Element {
+  return (
+    <div className={`skeleton-grid ${className}`} aria-label="Loading content" aria-busy="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div className="card skeleton-card" key={index}>
+          <div className="skeleton skeleton-icon" />
+          <div className="col gap-8 grow">
+            <div className="skeleton skeleton-line w-70" />
+            <div className="skeleton skeleton-line w-45" />
+          </div>
+          <div className="skeleton skeleton-line w-90" />
+          <div className="skeleton skeleton-line w-60" />
+        </div>
+      ))}
+    </div>
+  )
 }

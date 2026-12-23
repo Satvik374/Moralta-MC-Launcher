@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Download, Search } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
-import { EmptyState, Segmented, Spinner } from '@/components/ui'
+import { EmptyState, Segmented, SkeletonCards, Spinner } from '@/components/ui'
 import { formatNumber } from '@/lib/format'
 import type { SkinBrowseHit, SkinEntry } from '@shared/types'
 
@@ -111,7 +111,9 @@ export default function SkinBrowser({
         {loading && hits.length > 0 && <Spinner size={14} />}
       </div>
 
-      {error && !hits.length ? (
+      {loading && !hits.length ? (
+        <SkeletonCards count={10} className="skin-grid skin-grid-lg" />
+      ) : error && !hits.length ? (
         <EmptyState
           icon={<Search size={20} />}
           title="Could not reach the skin catalogue"

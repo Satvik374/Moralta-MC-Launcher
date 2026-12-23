@@ -34,6 +34,7 @@ export default function Diagnostics(): JSX.Element {
   const [selected, setSelected] = useState<CrashEntry | null>(null)
   const [logs, setLogs] = useState<LogFile[]>([])
   const [logContent, setLogContent] = useState('')
+  const [logLoading, setLogLoading] = useState(false)
   const [busy, setBusy] = useState('')
 
   const load = useCallback(async () => {
@@ -49,6 +50,32 @@ export default function Diagnostics(): JSX.Element {
   useEffect(() => {
     void load()
   }, [load])
+
+  // Load the selected crash's log straight away instead of waiting for a click.
+  useEffect(() => {
+    const file = selected?.logFile
+    if (!file) {
+      setLogContent('')
+      return
+    }
+    let cancelled = false
+    setLogContent('')
+    setLogLoading(true)
+    api.logs
+      .read(file)
+      .then((text) => {
+        if (!cancelled) setLogContent(text)
+      })
+      .catch(() => {
+        if (!cancelled) setLogContent('The log file could not be read.')
+      })
+      .finally(() => {
+        if (!cancelled) setLogLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selected?.id, selected?.logFile])
 
   const analyzeLatest = async (): Promise<void> => {
     if (!logs[0]) {
@@ -109,12 +136,10 @@ export default function Diagnostics(): JSX.Element {
         }
       />
 
-      <div style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: 18, alignItems: 'start' }}>
-        <div className="card" style={{ maxHeight: '78vh', overflowY: 'auto' }}>
-          <div className="card-pad row between" style={{ paddingBottom: 10 }}>
-            <div className="panel-title" style={{ margin: 0 }}>
-              History
-            </div>
+      <div className="crash-layout">
+        <div className="card crash-history">
+          <div className="row between crash-panel-head">
+            <div className="panel-title">History</div>
             <button
               className="icon-btn tiny"
               title="Clear history"
@@ -128,28 +153,20 @@ export default function Diagnostics(): JSX.Element {
             </button>
           </div>
           {crashes.length === 0 ? (
-            <div className="muted small" style={{ padding: '0 20px 20px' }}>
-              No crashes recorded. That is a good thing.
+            <div className="crash-history-empty">
+              <CheckCircle2 size={20} />
+              <span className="small strong">No crashes recorded</span>
+              <span className="muted tiny">If a launch fails, the report will appear here.</span>
             </div>
           ) : (
             <div className="list">
               {crashes.map((crash) => (
                 <button
                   key={crash.id}
-                  className="list-row"
-                  style={{
-                    border: 0,
-                    background: selected?.id === crash.id ? 'var(--panel-strong)' : 'transparent',
-                    width: '100%',
-                    textAlign: 'left',
-                    cursor: 'pointer'
-                  }}
+                  className={`list-row crash-history-row${selected?.id === crash.id ? ' active' : ''}`}
                   onClick={() => setSelected(crash)}
                 >
-                  <span
-                    className="ping-dot"
-                    style={{ background: crash.severity === 'fatal' ? 'var(--red)' : 'var(--amber)' }}
-                  />
+                  <span className={`ping-dot ${crash.severity === 'fatal' ? 'offline' : 'warning'}`} />
                   <div className="min-w-0 grow">
                     <div className="small strong truncate">{crash.headline}</div>
                     <div className="muted tiny truncate">
@@ -223,9 +240,7 @@ export default function Diagnostics(): JSX.Element {
               {selected.logFile && (
                 <div className="card card-pad col gap-12">
                   <div className="row between">
-                    <span className="panel-title" style={{ margin: 0 }}>
-                      Log excerpt
-                    </span>
+                    <span className="panel-title">Log excerpt</span>
                     <div className="row gap-8">
                       <button
                         className="btn btn-sm"
@@ -239,9 +254,13 @@ export default function Diagnostics(): JSX.Element {
                       </button>
                     </div>
                   </div>
-                  <pre className="log-viewer" style={{ maxHeight: 300 }}>
-                    {logContent || 'Loading…'}
-                  </pre>
+                  {logLoading ? (
+                    <div className="row gap-8 muted small crash-log-loading">
+                      <Spinner size={15} /> Reading the selected log…
+                    </div>
+                  ) : (
+                    <pre className="log-viewer crash-log">{logContent || 'This report has no saved log excerpt.'}</pre>
+                  )}
                 </div>
               )}
             </>
@@ -254,15 +273,15 @@ export default function Diagnostics(): JSX.Element {
           )}
 
           <div className="card">
-            <div className="card-pad row between" style={{ paddingBottom: 10 }}>
-              <div className="panel-title" style={{ margin: 0 }}>
-                Log files
-              </div>
+            <div className="row between crash-panel-head">
+              <div className="panel-title">Log files</div>
               <span className="muted tiny">{logs.length} files</span>
             </div>
             {logs.length === 0 ? (
-              <div className="muted small" style={{ padding: '0 20px 20px' }}>
-                No logs for this instance yet.
+              <div className="crash-history-empty">
+                <FileWarning size={20} />
+                <span className="small strong">No logs for this instance yet</span>
+                <span className="muted tiny">Launch the game once and its log will appear here.</span>
               </div>
             ) : (
               <div className="list">

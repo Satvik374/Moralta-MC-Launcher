@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Copy,
+  MoreHorizontal,
   Pencil,
   Play,
   Plus,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
-import { EmptyState, Field, Modal, SectionHeader, Spinner } from '@/components/ui'
+import { ConfirmDialog, EmptyState, Field, Modal, SectionHeader, Spinner } from '@/components/ui'
 import { relativeTime } from '@/lib/format'
 import type { ServerEntry, ServerPing } from '@shared/types'
 
@@ -28,6 +29,8 @@ export default function Servers(): JSX.Element {
   const [servers, setServers] = useState<ServerEntry[]>([])
   const [pings, setPings] = useState<Record<string, ServerPing>>({})
   const [loading, setLoading] = useState(true)
+  const [pinging, setPinging] = useState(false)
+  const [toRemove, setToRemove] = useState<ServerEntry | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [form, setForm] = useState({ name: '', ip: '' })
   const [editing, setEditing] = useState<ServerEntry | null>(null)
@@ -53,22 +56,27 @@ export default function Servers(): JSX.Element {
   }, [load])
 
   const pingAll = async (): Promise<void> => {
-    if (!servers.length) return
-    const results = await api.servers.pingAll(servers)
-    setPings(results)
-    for (const server of servers) {
-      const ping = results[server.id]
-      if (ping) {
-        await api.servers.update(server.id, {
-          onlineFlag: ping.online,
-          ping: ping.latency,
-          motd: ping.motd,
-          version: ping.version,
-          players: ping.players ? { online: ping.players.online, max: ping.players.max } : undefined
-        })
+    if (!servers.length || pinging) return
+    setPinging(true)
+    try {
+      const results = await api.servers.pingAll(servers)
+      setPings(results)
+      for (const server of servers) {
+        const ping = results[server.id]
+        if (ping) {
+          await api.servers.update(server.id, {
+            onlineFlag: ping.online,
+            ping: ping.latency,
+            motd: ping.motd,
+            version: ping.version,
+            players: ping.players ? { online: ping.players.online, max: ping.players.max } : undefined
+          })
+        }
       }
+      toast('Server list refreshed', 'success')
+    } finally {
+      setPinging(false)
     }
-    toast('Server list refreshed', 'success')
   }
 
   const addServer = async (): Promise<void> => {
@@ -106,8 +114,8 @@ export default function Servers(): JSX.Element {
             }}>
               {lanScanning ? <Spinner size={14} /> : <Radar size={14} />} Scan LAN
             </button>
-            <button className="btn" onClick={() => void pingAll()}>
-              <RefreshCw size={14} /> Refresh status
+            <button className="btn" disabled={pinging || !servers.length} onClick={() => void pingAll()}>
+              {pinging ? <Spinner size={14} /> : <RefreshCw size={14} />} {pinging ? 'Checking…' : 'Refresh status'}
             </button>
             <button className="btn btn-primary" onClick={() => setAddOpen(true)}>
               <Plus size={15} /> Add server
@@ -148,7 +156,7 @@ export default function Servers(): JSX.Element {
         </div>
       )}
 
-      <div className="row gap-8 mb-16 wrap">
+      <div className="card card-pad server-tools row gap-8 mb-16 wrap">
         <select
           className="select"
           style={{ width: 250 }}
@@ -211,18 +219,23 @@ export default function Servers(): JSX.Element {
           }
         />
       ) : (
-        <div className="card">
+        <div className="card server-list">
           {servers.map((server) => {
-            const ping = pings[server.id] ?? {
-              online: server.onlineFlag ?? false,
-              latency: server.ping,
-              motd: server.motd,
-              version: server.version,
-              players: server.players
-            }
+            const known = pings[server.id] ??
+              (server.onlineFlag === undefined
+                ? undefined
+                : {
+                    online: server.onlineFlag,
+                    latency: server.ping,
+                    motd: server.motd,
+                    version: server.version,
+                    players: server.players
+                  })
+            const ping = known ?? { online: false, latency: undefined, motd: server.motd, version: server.version, players: server.players }
+            const checking = pinging && !known
             return (
               <div key={server.id} className="server-row">
-                <span className={`ping-dot ${ping.online ? 'online' : 'offline'}`} />
+                <span className={`ping-dot ${checking ? 'checking' : ping.online ? 'online' : 'offline'}`} />
                 {ping.favicon || server.icon ? (
                   <img src={ping.favicon ?? server.icon} alt="" className="server-icon" />
                 ) : (
@@ -232,7 +245,9 @@ export default function Servers(): JSX.Element {
                   <div className="row gap-8">
                     <span className="strong truncate">{server.name}</span>
                     {server.favorite && <Star size={12} fill="currentColor" style={{ color: 'var(--amber)' }} />}
-                    {ping.online ? (
+                    {checking ? (
+                      <span className="badge">Checking…</span>
+                    ) : ping.online ? (
                       <span className="badge green">
                         <Users size={10} /> {ping.players?.online ?? 0}/{ping.players?.max ?? 0}
                       </span>
@@ -240,12 +255,12 @@ export default function Servers(): JSX.Element {
                       <span className="badge red">Offline</span>
                     )}
                     {ping.latency !== undefined && ping.online && <span className="badge">{ping.latency} ms</span>}
-                    {ping.version && <span className="badge">{ping.version}</span>}
+                    {ping.version && ping.online && <span className="badge">{ping.version}</span>}
                   </div>
-                  <div className="motd">{ping.motd || server.ip}</div>
-                  <div className="muted tiny">
-                    {server.ip} · added {relativeTime(server.addedAt)}
-                    {server.notes ? ` · ${server.notes}` : ''}
+                  <div className="motd">{ping.motd || 'No description from the server yet.'}</div>
+                  <div className="server-address mono tiny">
+                    {server.ip} <span className="muted">· added {relativeTime(server.addedAt)}</span>
+                    {server.notes ? <span className="server-notes"> · {server.notes}</span> : null}
                   </div>
                 </div>
                 <div className="row gap-4 wrap">
@@ -260,27 +275,7 @@ export default function Servers(): JSX.Element {
                     <Star size={15} fill={server.favorite ? 'currentColor' : 'none'} />
                   </button>
                   <button
-                    className="icon-btn"
-                    title="Edit notes"
-                    onClick={() => {
-                      setEditing(server)
-                      setNotes(server.notes ?? '')
-                    }}
-                  >
-                    <Pencil size={14} />
-                  </button>
-                  <button
-                    className="icon-btn"
-                    title="Copy address"
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(server.ip)
-                      toast('Address copied', 'success')
-                    }}
-                  >
-                    <Copy size={14} />
-                  </button>
-                  <button
-                    className="btn btn-sm btn-primary"
+                    className="btn btn-primary btn-sm server-join"
                     disabled={!instance || launch.running}
                     onClick={async () => {
                       if (!instance) return
@@ -291,18 +286,34 @@ export default function Servers(): JSX.Element {
                       await startLaunch(instance.id, server.ip)
                     }}
                   >
-                    <Play size={12} /> Join
+                    <Play size={12} fill="currentColor" /> Join
                   </button>
-                  <button
-                    className="icon-btn danger"
-                    onClick={async () => {
-                      if (!window.confirm(`Remove ${server.name}?`)) return
-                      await api.servers.remove(server.id)
-                      await load()
-                    }}
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  <details className="menu">
+                    <summary className="icon-btn" title="More server actions" aria-label={`More actions for ${server.name}`}>
+                      <MoreHorizontal size={16} />
+                    </summary>
+                    <div className="menu-panel">
+                      <button
+                        onClick={() => {
+                          setEditing(server)
+                          setNotes(server.notes ?? '')
+                        }}
+                      >
+                        <Pencil size={14} /> Edit notes
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(server.ip)
+                          toast('Address copied', 'success')
+                        }}
+                      >
+                        <Copy size={14} /> Copy address
+                      </button>
+                      <button className="danger" onClick={() => setToRemove(server)}>
+                        <Trash2 size={14} /> Remove server
+                      </button>
+                    </div>
+                  </details>
                 </div>
               </div>
             )
@@ -388,6 +399,21 @@ export default function Servers(): JSX.Element {
           <textarea className="textarea" value={notes} onChange={(event) => setNotes(event.target.value)} />
         </Field>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(toRemove)}
+        title="Remove this server?"
+        text={`“${toRemove?.name ?? 'This server'}” will be removed from your saved list. Its address and notes are deleted.`}
+        confirmLabel="Remove server"
+        danger
+        onClose={() => setToRemove(null)}
+        onConfirm={async () => {
+          if (!toRemove) return
+          await api.servers.remove(toRemove.id)
+          toast('Server removed', 'success')
+          await load()
+        }}
+      />
     </div>
   )
 }

@@ -1,7 +1,9 @@
-import { Copy, FolderOpen, Play, Square, Star, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Copy, FolderOpen, MoreHorizontal, Play, Square, Star, Trash2 } from 'lucide-react'
 import type { Instance } from '@shared/types'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
+import { Modal } from '@/components/ui'
 import { loaderLabel, playtime, relativeTime } from '@/lib/format'
 
 export default function InstanceCard({
@@ -17,7 +19,24 @@ export default function InstanceCard({
   const stopGame = useApp((s) => s.stopGame)
   const toast = useApp((s) => s.toast)
   const refreshInstances = useApp((s) => s.refreshInstances)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const running = launch.running && launch.instanceId === instance.id
+
+  const remove = async (deleteFiles: boolean): Promise<void> => {
+    setRemoving(true)
+    try {
+      await api.instances.remove(instance.id, deleteFiles)
+      toast(deleteFiles ? 'Instance and files removed' : 'Instance removed, files kept', 'success')
+      setDeleteOpen(false)
+      await refreshInstances()
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    } finally {
+      setRemoving(false)
+    }
+  }
 
   return (
     <div className="card card-hover instance-card" onClick={() => onOpen(instance)}>
@@ -33,29 +52,13 @@ export default function InstanceCard({
             {running && <span className="badge green">Running</span>}
           </div>
         </div>
-      </div>
-
-      <div className="instance-actions" onClick={(event) => event.stopPropagation()}>
-        {running ? (
-          <button className="btn btn-danger btn-sm" onClick={() => void stopGame()}>
-            <Square size={13} /> Stop
-          </button>
-        ) : (
-          <button
-            className="btn btn-primary btn-sm"
-            disabled={launching || launch.running}
-            onClick={() => void startLaunch(instance.id)}
-          >
-            {launching && launch.instanceId !== instance.id ? <Play size={13} /> : <Play size={13} />}
-            {launching ? 'Launching…' : 'Play'}
-          </button>
-        )}
         <button
-          className={`icon-btn${instance.favorite ? ' is-favorite' : ''}`}
+          className={`icon-btn instance-star${instance.favorite ? ' is-favorite' : ''}`}
           title={instance.favorite ? 'Remove from favourites' : 'Add to favourites'}
           aria-pressed={Boolean(instance.favorite)}
           aria-label={instance.favorite ? `Remove ${instance.name} from favourites` : `Add ${instance.name} to favourites`}
-          onClick={async () => {
+          onClick={async (event) => {
+            event.stopPropagation()
             try {
               await api.instances.update(instance.id, { favorite: !instance.favorite })
               await refreshInstances()
@@ -64,54 +67,107 @@ export default function InstanceCard({
             }
           }}
         >
-          <Star size={15} fill={instance.favorite ? 'currentColor' : 'none'} />
+          <Star size={16} fill={instance.favorite ? 'currentColor' : 'none'} />
         </button>
+      </div>
+
+      <div className="instance-actions" onClick={(event) => event.stopPropagation()}>
+        {running ? (
+          <button className="btn btn-danger btn-block" onClick={() => void stopGame()}>
+            <Square size={13} /> Stop
+          </button>
+        ) : (
+          <button
+            className="btn btn-primary btn-block"
+            disabled={launching || launch.running}
+            onClick={() => void startLaunch(instance.id)}
+          >
+            {launching ? <span className="spinner" style={{ width: 13, height: 13 }} /> : <Play size={14} fill="currentColor" />}
+            {launching ? 'Launching…' : 'Play'}
+          </button>
+        )}
         <button
           className="icon-btn"
           title="Open instance folder"
+          aria-label={`Open ${instance.name} folder`}
           onClick={() => void api.instances.openFolder(instance.id)}
         >
-          <FolderOpen size={15} />
+          <FolderOpen size={16} />
         </button>
-        <button
-          className="icon-btn"
-          title="Duplicate instance"
-          onClick={async () => {
-            try {
-              await api.instances.duplicate(instance.id)
-              toast('Instance duplicated', 'success')
-              await refreshInstances()
-            } catch (error) {
-              toast((error as Error).message, 'error')
-            }
-          }}
-        >
-          <Copy size={15} />
-        </button>
-        <button
-          className="icon-btn danger"
-          title="Delete instance"
-          onClick={async () => {
-            const deleteFiles = window.confirm(
-              `Delete "${instance.name}"?\n\nChoose OK to also delete the instance folder on disk, or Cancel to keep the files.`
-            )
-            try {
-              await api.instances.remove(instance.id, deleteFiles)
-              toast('Instance removed', 'success')
-              await refreshInstances()
-            } catch (error) {
-              toast((error as Error).message, 'error')
-            }
-          }}
-        >
-          <Trash2 size={15} />
-        </button>
+        <div className="instance-more">
+          <button
+            className={`icon-btn${menuOpen ? ' is-open' : ''}`}
+            title="More actions"
+            aria-label={`More actions for ${instance.name}`}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <MoreHorizontal size={17} />
+          </button>
+          {menuOpen && (
+            <>
+              <button className="menu-scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
+              <div className="menu-panel" role="menu">
+                <button
+                  role="menuitem"
+                  onClick={async () => {
+                    setMenuOpen(false)
+                    try {
+                      await api.instances.duplicate(instance.id)
+                      toast('Instance duplicated', 'success')
+                      await refreshInstances()
+                    } catch (error) {
+                      toast((error as Error).message, 'error')
+                    }
+                  }}
+                >
+                  <Copy size={15} /> Duplicate
+                </button>
+                <button
+                  role="menuitem"
+                  className="danger"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    setDeleteOpen(true)
+                  }}
+                >
+                  <Trash2 size={15} /> Remove…
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="instance-foot">
         <span>Last played {relativeTime(instance.lastPlayed)}</span>
         <span>{playtime(instance.playTimeMs)}</span>
       </div>
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => !removing && setDeleteOpen(false)}
+        title={`Remove “${instance.name}”?`}
+        subtitle="Choose whether the game folder stays on this computer."
+        footer={
+          <>
+            <button className="btn" disabled={removing} onClick={() => setDeleteOpen(false)}>
+              Cancel
+            </button>
+            <button className="btn" disabled={removing} onClick={() => void remove(false)}>
+              Remove only
+            </button>
+            <button className="btn btn-danger-solid" disabled={removing} onClick={() => void remove(true)}>
+              <Trash2 size={14} /> Delete files too
+            </button>
+          </>
+        }
+      >
+        <p className="confirm-text">
+          <strong>Remove only</strong> takes the instance off the list and keeps its mods, worlds and screenshots.{' '}
+          <strong>Delete files too</strong> permanently removes that folder and cannot be undone.
+        </p>
+      </Modal>
     </div>
   )
 }

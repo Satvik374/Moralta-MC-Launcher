@@ -18,7 +18,7 @@ import { api } from '@/lib/api'
 import InstanceCard from '@/components/InstanceCard'
 import Monitor from '@/components/Monitor'
 import { EmptyState } from '@/components/ui'
-import { formatDate, formatNumber, loaderLabel, playtime } from '@/lib/format'
+import { formatDate, loaderLabel, playtime } from '@/lib/format'
 import type { ServerEntry, ServerPing } from '@shared/types'
 
 export default function Dashboard(): JSX.Element {
@@ -35,6 +35,7 @@ export default function Dashboard(): JSX.Element {
   const system = useApp((s) => s.system)
   const [servers, setServers] = useState<ServerEntry[]>([])
   const [pings, setPings] = useState<Record<string, ServerPing>>({})
+  const [pinging, setPinging] = useState(true)
 
   const instance = instances.find((i) => i.id === activeInstanceId)
   const activeAccount = accounts.find((a) => a.active)
@@ -48,10 +49,16 @@ export default function Dashboard(): JSX.Element {
         const top = list.slice(0, 4)
         setServers(top)
         if (top.length) {
-          void api.servers.pingAll(top).then(setPings).catch(() => undefined)
+          void api.servers
+            .pingAll(top)
+            .then(setPings)
+            .catch(() => undefined)
+            .finally(() => setPinging(false))
+        } else {
+          setPinging(false)
         }
       })
-      .catch(() => undefined)
+      .catch(() => setPinging(false))
   }, [])
 
   return (
@@ -145,7 +152,7 @@ export default function Dashboard(): JSX.Element {
         </div>
       </section>
 
-      <div className="stats-grid mt-20">
+      <div className="stats-grid home-stats mt-20">
         <div className="stat home-stat">
           <div className="stat-label">Instances</div>
           <div className="stat-value">{instances.length}</div>
@@ -197,8 +204,8 @@ export default function Dashboard(): JSX.Element {
         />
       )}
 
-      <div className="row gap-16 mt-24" style={{ alignItems: 'stretch', flexWrap: 'wrap' }}>
-        <div className="grow" style={{ flexBasis: 480 }}>
+      <div className="dashboard-split mt-24">
+        <div className="min-w-0">
           <div className="row between mb-16 dashboard-section-head">
             <div className="row gap-8">
               <Newspaper size={16} className="muted" />
@@ -211,15 +218,14 @@ export default function Dashboard(): JSX.Element {
               {news.slice(0, 3).map((item) => (
                 <button
                   key={item.id}
-                  className="card card-hover row gap-16"
-                  style={{ padding: 12, textAlign: 'left' }}
+                  className="card card-hover news-card row gap-16"
                   onClick={() => item.url && void api.app.openExternal(item.url)}
                 >
                   {item.image ? (
                     <img
                       src={item.image}
                       alt=""
-                      style={{ width: 104, height: 64, objectFit: 'cover', borderRadius: 10, flexShrink: 0 }}
+                      className="news-thumb"
                     />
                   ) : (
                     <div className="browse-icon" style={{ width: 104, height: 64, flexShrink: 0 }}>
@@ -231,7 +237,7 @@ export default function Dashboard(): JSX.Element {
                       <span className="badge accent">{item.category}</span>
                       <span className="muted tiny">{formatDate(item.date)}</span>
                     </div>
-                    <div className="strong truncate mt-4">{item.title}</div>
+                    <div className="strong news-title mt-4">{item.title}</div>
                     <div className="muted small" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                       {item.summary}
                     </div>
@@ -244,7 +250,7 @@ export default function Dashboard(): JSX.Element {
           )}
         </div>
 
-        <div className="grow" style={{ flexBasis: 380 }}>
+        <div className="min-w-0">
           <div className="row between mb-16 dashboard-section-head">
             <div className="row gap-8">
               <Server size={16} className="muted" />
@@ -278,6 +284,8 @@ export default function Dashboard(): JSX.Element {
                       <span className="badge green">
                         <Users size={10} /> {ping.players?.online ?? 0}/{ping.players?.max ?? 0}
                       </span>
+                    ) : pinging ? (
+                      <span className="badge">Checking…</span>
                     ) : (
                       <span className="badge red">Offline</span>
                     )}
@@ -300,17 +308,12 @@ export default function Dashboard(): JSX.Element {
         </div>
       </div>
 
-      <div className="mt-24 mb-20">
-        <Monitor />
-      </div>
-
       <section className="dashboard-tools mb-20">
         <div className="dashboard-tools-heading">
           <div>
             <h2>Make the game yours</h2>
-            <p>Build a setup that feels like your world.</p>
+            <p>Shortcuts to the tools you use most.</p>
           </div>
-          <span className="dashboard-news-count">{formatNumber(news.length)} news stories</span>
         </div>
         <div className="dashboard-tools-grid">
           <button className="dashboard-tool" onClick={() => navigate('browse')}>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Boxes, Download, Flame, Package2, Search, Sparkles, Star, Upload } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
-import { EmptyState, Field, Modal, SectionHeader, Segmented, Spinner } from '@/components/ui'
+import { EmptyState, Field, Modal, SectionHeader, Segmented, SkeletonCards, Spinner } from '@/components/ui'
 import { formatNumber, formatDate } from '@/lib/format'
 import type { InstalledModpack, ModpackManifestEntry, SearchParams } from '@shared/types'
 
@@ -144,13 +144,18 @@ export default function Modpacks(): JSX.Element {
       {error ? (
         <EmptyState icon={<Package2 size={22} />} title="Could not load modpacks" text={error} />
       ) : loading && packs.length === 0 ? (
-        <div className="row gap-8 muted" style={{ padding: 40, justifyContent: 'center' }}>
-          <Spinner /> Loading modpacks…
+        <div className="col gap-12">
+          <div className="row gap-8 muted small">
+            <Spinner size={15} /> Loading modpacks…
+          </div>
+          <SkeletonCards count={6} className="pack-grid" />
         </div>
       ) : packs.length === 0 ? (
         <EmptyState icon={<Package2 size={22} />} title="No modpacks found" text="Try a different category or search term." />
       ) : (
-        <div className="pack-grid">
+        <>
+        {loading && <div className="busy-line" role="status" aria-label="Updating modpacks" />}
+        <div className={`pack-grid${loading ? ' is-refreshing' : ''}`}>
           {packs.filter((pack) => pack.projectId).map((pack) => (
             <div key={pack.projectId} className="card card-hover pack-card">
               <div className="pack-card-head">
@@ -169,7 +174,7 @@ export default function Modpacks(): JSX.Element {
                   </div>
                 </div>
               </div>
-              <div className="col gap-10" style={{ padding: '0 16px 16px' }}>
+              <div className="col gap-12 pack-card-body">
                 <p className="browse-desc">{pack.description}</p>
                 <div className="row gap-4 wrap">
                   {pack.categories.slice(0, 3).map((cat) => (
@@ -190,6 +195,7 @@ export default function Modpacks(): JSX.Element {
             </div>
           ))}
         </div>
+        </>
       )}
 
       <div className="row gap-8 mt-24 mb-12">
@@ -197,9 +203,11 @@ export default function Modpacks(): JSX.Element {
         <h2>Installed packs</h2>
       </div>
       {installed.length === 0 ? (
-        <div className="card card-pad muted small">
-          Packs you install or create appear here with their version history.
-        </div>
+        <EmptyState
+          icon={<Package2 size={20} />}
+          title="No installed packs yet"
+          text="Install a pack from above, or import a .mrpack archive. It will appear here with its version and loader."
+        />
       ) : (
         <div className="card list">
           {installed.map((pack) => (
@@ -222,23 +230,17 @@ export default function Modpacks(): JSX.Element {
         </div>
       )}
 
-      <div className="row gap-8 mt-24 mb-12">
-        <Flame size={16} className="muted" />
-        <h2>Make your own</h2>
-      </div>
-      <div className="card card-pad col gap-12">
-        <div className="row gap-12 wrap">
-          <Sparkles size={18} style={{ color: 'var(--accent)' }} />
-          <div className="grow">
-            <div className="strong">Export any instance as a shareable modpack</div>
+      <div className="card card-pad mt-24 row between wrap gap-12 export-note">
+        <div className="row gap-12 min-w-0 grow">
+          <Flame size={18} className="export-note-icon" />
+          <div className="min-w-0">
+            <div className="strong">Make your own pack</div>
             <p className="muted small">
-              Bundles your mods, configs and resource packs into a single archive that Moralta can import again.
+              Export any instance with its mods, configs and resource packs. Import the archive again whenever you like.
             </p>
           </div>
-          <button className="btn" onClick={() => setExportOpen(true)} disabled={instances.length === 0}>
-            Create modpack
-          </button>
         </div>
+        <span className="badge"><Sparkles size={11} /> Shareable archive</span>
       </div>
 
       <Modal

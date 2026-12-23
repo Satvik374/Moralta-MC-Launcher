@@ -23,7 +23,7 @@ import {
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
 import type { StateReport } from '@/lib/api'
-import { Field, Modal, ProgressBar, Spinner, Toggle } from '@/components/ui'
+import { ConfirmDialog, Field, Modal, ProgressBar, PromptDialog, Spinner, Toggle } from '@/components/ui'
 import Monitor from '@/components/Monitor'
 import { Lightbox } from '@/components/Lightbox'
 import { formatBytes, loaderLabel, playtime, relativeTime } from '@/lib/format'
@@ -97,8 +97,8 @@ export default function InstanceDetail(): JSX.Element {
         <ArrowLeft size={15} /> All instances
       </button>
 
-      <div className="card card-pad row gap-20 wrap" style={{ alignItems: 'center' }}>
-        <div className="instance-art" style={{ background: instance.color, width: 72, height: 72, fontSize: 28 }}>
+      <div className="card card-pad instance-head row gap-20 wrap">
+        <div className="instance-art instance-art-lg" style={{ background: instance.color }}>
           {instance.name.charAt(0).toUpperCase()}
         </div>
         <div className="grow min-w-0">
@@ -191,9 +191,9 @@ function Overview({
   return (
     <div className="col gap-16">
       {preflight && preflight.warnings.length > 0 && (
-        <div className="card card-pad" style={{ borderColor: 'rgba(251,191,36,.35)' }}>
-          <div className="row gap-8 mb-8">
-            <AlertTriangle size={16} style={{ color: 'var(--amber)' }} />
+        <div className="callout warn col gap-8">
+          <div className="row gap-8">
+            <AlertTriangle size={16} className="callout-icon" />
             <span className="strong">Before you launch</span>
           </div>
           <ul className="fix-list">
@@ -204,9 +204,9 @@ function Overview({
         </div>
       )}
 
-      <div className="stats-grid">
-        <div className="stat">
-          <div className="stat-label">Installed</div>
+                <div className="stats-grid panel-stats">
+            <div className="stat">
+              <div className="stat-label">Installed</div>
           <div className="stat-value">{state?.installed ? 'Ready' : 'Not yet'}</div>
           <div className="stat-note">{state?.installed ? 'All game files present' : 'Files download on first launch'}</div>
         </div>
@@ -287,6 +287,9 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
   const [modBackups, setModBackups] = useState<BackupInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [restoreOpen, setRestoreOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<InstalledMod | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -457,21 +460,7 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
         >
           Apply
         </button>
-        <button
-          className="btn btn-sm"
-          onClick={async () => {
-            const name = window.prompt('Name this mod profile', `Profile ${profiles.length + 1}`)
-            if (!name) return
-            try {
-              const profile = await api.mods.saveProfile(instance.id, name)
-              setProfileId(profile.id)
-              await load()
-              toast('Mod profile saved', 'success')
-            } catch (error) {
-              toast((error as Error).message, 'error')
-            }
-          }}
-        >
+        <button className="btn btn-sm" onClick={() => setProfileOpen(true)}>
           Save current
         </button>
         <button
@@ -501,21 +490,7 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
         >
           <Save size={13} /> Backup mods
         </button>
-        <button
-          className="btn btn-sm"
-          disabled={!modBackups[0]}
-          onClick={async () => {
-            if (!modBackups[0]) return
-            if (!window.confirm('Restore the newest mods backup? Current mods are replaced.')) return
-            try {
-              await api.mods.restore(instance.id, modBackups[0].id)
-              toast('Mods restored', 'success')
-              await load()
-            } catch (error) {
-              toast((error as Error).message, 'error')
-            }
-          }}
-        >
+        <button className="btn btn-sm" disabled={!modBackups[0]} onClick={() => setRestoreOpen(true)}>
           Restore mods
         </button>
       </div>
@@ -534,6 +509,7 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
             </button>
           </div>
         ) : (
+          <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
@@ -606,11 +582,8 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
                       <button
                         className="icon-btn danger"
                         title="Delete mod"
-                        onClick={async () => {
-                          if (!window.confirm(`Delete ${mod.fileName}?`)) return
-                          await api.mods.remove(instance.id, mod.fileName)
-                          await load()
-                        }}
+                        aria-label={`Delete ${mod.name}`}
+                        onClick={() => setPendingDelete(mod)}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -620,6 +593,7 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
@@ -643,6 +617,59 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
           </div>
         </div>
       )}
+
+      <PromptDialog
+        open={profileOpen}
+        title="Save mod profile"
+        label="Profile name"
+        initial={`Profile ${profiles.length + 1}`}
+        confirmLabel="Save profile"
+        onClose={() => setProfileOpen(false)}
+        onSubmit={async (name) => {
+          try {
+            const profile = await api.mods.saveProfile(instance.id, name)
+            setProfileId(profile.id)
+            await load()
+            toast('Mod profile saved', 'success')
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={restoreOpen}
+        title="Restore the newest mods backup?"
+        text="The current mods folder is replaced with the newest backup. Save a profile first if you want to keep this mix."
+        confirmLabel="Restore mods"
+        onClose={() => setRestoreOpen(false)}
+        onConfirm={async () => {
+          if (!modBackups[0]) return
+          try {
+            await api.mods.restore(instance.id, modBackups[0].id)
+            toast('Mods restored', 'success')
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete this mod?"
+        text={`${pendingDelete?.fileName ?? 'This file'} will be removed from the instance. You can add it again from Browse.`}
+        confirmLabel="Delete mod"
+        danger
+        onClose={() => setPendingDelete(null)}
+        onConfirm={async () => {
+          if (!pendingDelete) return
+          try {
+            await api.mods.remove(instance.id, pendingDelete.fileName)
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
     </div>
   )
 }
@@ -651,6 +678,9 @@ function WorldsTab({ instance }: { instance: Instance }): JSX.Element {
   const toast = useApp((s) => s.toast)
   const [worlds, setWorlds] = useState<WorldInfo[]>([])
   const [backups, setBackups] = useState<BackupInfo[]>([])
+  const [renameTarget, setRenameTarget] = useState<WorldInfo | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<WorldInfo | null>(null)
+  const [restoreTarget, setRestoreTarget] = useState<{ backup: BackupInfo; latest: boolean } | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -744,35 +774,11 @@ function WorldsTab({ instance }: { instance: Instance }): JSX.Element {
                     Backup
                   </button>
                   {worldBackups[0] && (
-                    <button
-                      className="btn btn-sm"
-                      onClick={async () => {
-                        if (!window.confirm('Restore the latest backup? The current world is backed up first.')) return
-                        try {
-                          await api.worlds.restore(instance.id, worldBackups[0].id)
-                          toast('World restored', 'success')
-                          await load()
-                        } catch (error) {
-                          toast((error as Error).message, 'error')
-                        }
-                      }}
-                    >
+                    <button className="btn btn-sm" onClick={() => setRestoreTarget({ backup: worldBackups[0], latest: true })}>
                       Restore
                     </button>
                   )}
-                  <button
-                    className="btn btn-sm"
-                    onClick={async () => {
-                      const name = window.prompt('New world name', world.name)
-                      if (!name) return
-                      try {
-                        await api.worlds.rename(instance.id, world.folder, name)
-                        await load()
-                      } catch (error) {
-                        toast((error as Error).message, 'error')
-                      }
-                    }}
-                  >
+                  <button className="btn btn-sm" onClick={() => setRenameTarget(world)}>
                     Rename
                   </button>
                   <button
@@ -797,11 +803,9 @@ function WorldsTab({ instance }: { instance: Instance }): JSX.Element {
                   </button>
                   <button
                     className="icon-btn danger"
-                    onClick={async () => {
-                      if (!window.confirm(`Delete "${world.name}" permanently?`)) return
-                      await api.worlds.remove(instance.id, world.folder)
-                      await load()
-                    }}
+                    title="Delete world"
+                    aria-label={`Delete ${world.name}`}
+                    onClick={() => setDeleteTarget(world)}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -827,22 +831,13 @@ function WorldsTab({ instance }: { instance: Instance }): JSX.Element {
                     {new Date(backup.createdAt).toLocaleString()} · {formatBytes(backup.sizeBytes)}
                   </div>
                 </div>
-                <button
-                  className="btn btn-sm"
-                  onClick={async () => {
-                    if (!window.confirm('Restore this backup?')) return
-                    try {
-                      await api.worlds.restore(instance.id, backup.id)
-                      toast('Backup restored', 'success')
-                    } catch (error) {
-                      toast((error as Error).message, 'error')
-                    }
-                  }}
-                >
+                <button className="btn btn-sm" onClick={() => setRestoreTarget({ backup, latest: false })}>
                   Restore
                 </button>
                 <button
                   className="icon-btn danger"
+                  title="Delete this backup"
+                  aria-label={`Delete ${backup.label ?? 'backup'}`}
                   onClick={async () => {
                     await api.worlds.deleteBackup(backup.id)
                     await load()
@@ -855,6 +850,58 @@ function WorldsTab({ instance }: { instance: Instance }): JSX.Element {
           </div>
         </div>
       )}
+
+      <PromptDialog
+        open={Boolean(renameTarget)}
+        title="Rename world"
+        label="World name"
+        initial={renameTarget?.name ?? ''}
+        confirmLabel="Rename"
+        onClose={() => setRenameTarget(null)}
+        onSubmit={async (name) => {
+          if (!renameTarget) return
+          try {
+            await api.worlds.rename(instance.id, renameTarget.folder, name)
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete this world?"
+        text={`“${deleteTarget?.name ?? 'This world'}” will be permanently removed from this instance.`}
+        confirmLabel="Delete world"
+        danger
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return
+          try {
+            await api.worlds.remove(instance.id, deleteTarget.folder)
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(restoreTarget)}
+        title="Restore this backup?"
+        text={restoreTarget?.latest ? 'The current world is backed up first, then replaced with the latest backup.' : 'The saved backup replaces the current world folder.'}
+        confirmLabel="Restore backup"
+        onClose={() => setRestoreTarget(null)}
+        onConfirm={async () => {
+          if (!restoreTarget) return
+          try {
+            await api.worlds.restore(instance.id, restoreTarget.backup.id)
+            toast('Backup restored', 'success')
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
     </div>
   )
 }
@@ -962,6 +1009,7 @@ function ScreenshotsTab({ instance }: { instance: Instance }): JSX.Element {
   const [loading, setLoading] = useState(true)
   const [image, setImage] = useState<string[]>([])
   const [index, setIndex] = useState<number | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<ScreenshotEntry | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -989,16 +1037,6 @@ function ScreenshotsTab({ instance }: { instance: Instance }): JSX.Element {
     }
   }
 
-  const remove = async (shot: ScreenshotEntry): Promise<void> => {
-    if (!window.confirm(`Move ${shot.name} to the recycle bin?`)) return
-    try {
-      await api.screenshots.remove(instance.id, shot.name)
-      toast('Screenshot moved to the recycle bin', 'success')
-      await load()
-    } catch (error) {
-      toast((error as Error).message, 'error')
-    }
-  }
 
   const shots = data?.shots ?? []
 
@@ -1067,7 +1105,7 @@ function ScreenshotsTab({ instance }: { instance: Instance }): JSX.Element {
                 className="icon-btn tiny screenshot-delete"
                 title="Move to recycle bin"
                 aria-label={`Delete ${shot.name}`}
-                onClick={() => void remove(shot)}
+                onClick={() => setDeleteTarget(shot)}
               >
                 <Trash2 size={13} />
               </button>
@@ -1083,6 +1121,24 @@ function ScreenshotsTab({ instance }: { instance: Instance }): JSX.Element {
       )}
 
       <Lightbox images={image} index={index} onChange={setIndex} onClose={() => setIndex(null)} />
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Move screenshot to the recycle bin?"
+        text={`${deleteTarget?.name ?? 'This screenshot'} will leave this folder. You can restore it from the Windows recycle bin.`}
+        confirmLabel="Move to recycle bin"
+        danger
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return
+          try {
+            await api.screenshots.remove(instance.id, deleteTarget.name)
+            toast('Screenshot moved to the recycle bin', 'success')
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
     </div>
   )
 }

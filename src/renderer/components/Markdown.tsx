@@ -107,6 +107,52 @@ export function Markdown({ text }: { text: string }): JSX.Element {
       continue
     }
 
+    if (
+      current.includes('|') &&
+      line + 1 < lines.length &&
+      /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(lines[line + 1])
+    ) {
+      flush()
+      const splitRow = (row: string): string[] =>
+        row
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split(/(?<!\\)\|/)
+          .map((cell) => cell.trim().replace(/\\\|/g, '|'))
+      const header = splitRow(current)
+      line += 2
+      const rows: string[][] = []
+      while (line < lines.length && lines[line].trim() && lines[line].includes('|')) {
+        rows.push(splitRow(lines[line]))
+        line += 1
+      }
+      const tableKey = key++
+      blocks.push(
+        <div key={tableKey} className="md-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {header.map((cell, cellIndex) => (
+                  <th key={cellIndex}>{inline(cell, `th${tableKey}-${cellIndex}`)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {row.map((cell, cellIndex) => (
+                    <td key={cellIndex}>{inline(cell || '—', `td${tableKey}-${rowIndex}-${cellIndex}`)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+      continue
+    }
+
     if (/^\s*>/.test(current)) {
       flush()
       const quote: string[] = []

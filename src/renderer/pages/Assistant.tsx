@@ -247,7 +247,7 @@ export default function Assistant(): JSX.Element {
                 </option>
               ))}
             </select>
-            <button className="btn" onClick={startNewChat}>
+            <button className="btn btn-primary" onClick={startNewChat}>
               <Plus size={14} /> New chat
             </button>
           </>
@@ -255,7 +255,7 @@ export default function Assistant(): JSX.Element {
       />
 
       {!settings?.aiKey && (
-        <div className="card card-pad mb-16 row between wrap gap-12" style={{ borderColor: 'rgba(251,191,36,.35)' }}>
+        <div className="callout warn mb-16 row between wrap gap-12">
           <div>
             <div className="strong">An API key is required</div>
             <p className="muted small">
@@ -273,9 +273,7 @@ export default function Assistant(): JSX.Element {
         <aside className="ai-chats" aria-label="Saved chats">
           <div className="ai-chats-head">
             <span className="panel-title">Saved chats</span>
-            <button className="icon-btn" title="New chat" aria-label="New chat" onClick={startNewChat}>
-              <Plus size={14} />
-            </button>
+            <span className="badge">{chats.length}</span>
           </div>
           <div className="ai-chats-list">
             {chats.length === 0 && (
@@ -322,7 +320,7 @@ export default function Assistant(): JSX.Element {
           <div className="chat-messages" ref={scroller}>
             {messages.length === 0 && (
               <div className="col gap-16" style={{ margin: 'auto', maxWidth: 620, textAlign: 'center' }}>
-                <div className="splash-logo" style={{ margin: '0 auto', width: 58, height: 58, fontSize: 24 }}>
+                <div className="assistant-avatar">
                   <Sparkles size={24} />
                 </div>
                 <div>
@@ -333,10 +331,10 @@ export default function Assistant(): JSX.Element {
                     list, a screenshot — and I will read it and answer from it.
                   </p>
                 </div>
-                <div className="row gap-8 wrap center">
+                <div className="prompt-grid">
                   {suggestions.map((suggestion) => (
-                    <button key={suggestion} className="chip" onClick={() => void send(suggestion)}>
-                      {suggestion}
+                    <button key={suggestion} className="prompt-card" onClick={() => void send(suggestion)}>
+                      <span>{suggestion}</span>
                     </button>
                   ))}
                 </div>
@@ -345,7 +343,7 @@ export default function Assistant(): JSX.Element {
 
             {messages.map((message, index) => (
               <div key={index} className={`msg ${message.role === 'user' ? 'user' : 'assistant'}`}>
-                <div className="row gap-8 mb-4" style={{ opacity: 0.7, fontSize: 11 }}>
+                <div className="msg-role">
                   {message.role === 'user' ? <UserRound size={12} /> : <Bot size={12} />}
                   {message.role === 'user' ? 'You' : 'Moralta AI'}
                 </div>
@@ -447,8 +445,14 @@ export default function Assistant(): JSX.Element {
                     }
                   }}
                 />
-                <button className="btn btn-primary" disabled={!canSend} onClick={() => void send()}>
-                  <Send size={15} />
+                <button
+                  className="btn btn-primary chat-send"
+                  disabled={!canSend}
+                  onClick={() => void send()}
+                  aria-label="Send message"
+                  title="Send message"
+                >
+                  <Send size={16} />
                 </button>
               </div>
               <span className="chat-compose-hint muted tiny">

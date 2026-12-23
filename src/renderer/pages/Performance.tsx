@@ -65,9 +65,9 @@ export default function Performance(): JSX.Element {
       />
 
       {system && (
-        <div className="card card-pad row gap-16 wrap mb-20" style={{ borderColor: 'rgba(52,211,153,.25)' }}>
-          <div className="row gap-10">
-            <Zap size={18} style={{ color: 'var(--green)' }} />
+        <div className="callout good row gap-16 wrap mb-20 performance-recommend">
+          <div className="row gap-12 grow">
+            <Zap size={18} className="callout-icon" />
             <div>
               <div className="strong">Recommended for your PC: {profiles.find((p) => p.id === recommended)?.name ?? 'Balanced'}</div>
               <div className="muted small">
@@ -103,7 +103,7 @@ export default function Performance(): JSX.Element {
 
       <div className="card-grid">
         {profiles.map((profile) => (
-          <div key={profile.id} className="card profile-card">
+          <div key={profile.id} className={`card profile-card${profile.id === recommended ? ' is-recommended' : ''}`}>
             <div className="row between">
               <span className="strong">{profile.name}</span>
               <div className="score-ring" style={{ ['--score' as string]: `${profile.score}%` }}>
@@ -243,13 +243,14 @@ export default function Performance(): JSX.Element {
       </div>
 
       <div className="card mt-20">
-        <div className="card-pad" style={{ paddingBottom: 0 }}>
+        <div className="card-pad profile-compare-head">
           <div className="panel-title">Profile comparison</div>
-          <p className="muted tiny mb-12">
+          <p className="muted tiny">
             Scores are estimates based on the mods each profile installs and typical frame-time gains. Real results depend
             on your hardware, world and render distance.
           </p>
         </div>
+        <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
@@ -279,6 +280,7 @@ export default function Performance(): JSX.Element {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="card card-pad mt-20 col gap-10">

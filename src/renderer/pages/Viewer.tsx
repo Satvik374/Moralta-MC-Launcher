@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Bot as BotIcon, ExternalLink, Plug, Radar, Square, Users } from 'lucide-react'
+import { Bot as BotIcon, Boxes, Compass, ExternalLink, Heart, MapPin, Plug, Radar, Square, Users, Utensils } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useApp } from '@/store/app'
 import { Field, SectionHeader, Spinner, Toggle } from '@/components/ui'
@@ -116,15 +116,16 @@ export default function Viewer(): JSX.Element {
   const hud = [
     {
       label: 'Position',
+      icon: MapPin,
       value: status.position
         ? `${status.position.x} / ${status.position.y} / ${status.position.z}`
         : '—'
     },
-    { label: 'Dimension', value: status.dimension ? status.dimension.replace(/^minecraft:/, '') : '—' },
-    { label: 'Health', value: status.health === undefined ? '—' : `${status.health} ❤` },
-    { label: 'Food', value: status.food === undefined ? '—' : `${status.food} 🍗` },
-    { label: 'Players', value: status.state === 'online' ? String(players.length) : '—' },
-    { label: 'Entities', value: status.entities === undefined ? '—' : String(status.entities) }
+    { label: 'Dimension', icon: Compass, value: status.dimension ? status.dimension.replace(/^minecraft:/, '') : '—' },
+    { label: 'Health', icon: Heart, value: status.health === undefined ? '—' : String(status.health) },
+    { label: 'Food', icon: Utensils, value: status.food === undefined ? '—' : String(status.food) },
+    { label: 'Players', icon: Users, value: status.state === 'online' ? String(players.length) : '—' },
+    { label: 'Entities', icon: Boxes, value: status.entities === undefined ? '—' : String(status.entities) }
   ]
 
   return (
@@ -230,7 +231,9 @@ export default function Viewer(): JSX.Element {
           <div className="viewer-hud">
             {hud.map((cell) => (
               <div className="hud-cell" key={cell.label}>
-                <div className="hud-label">{cell.label}</div>
+                <div className="hud-label">
+                  <cell.icon size={12} strokeWidth={1.9} /> {cell.label}
+                </div>
                 <div className="hud-value">{cell.value}</div>
               </div>
             ))}
@@ -280,6 +283,10 @@ export default function Viewer(): JSX.Element {
             </span>
           </div>
 
+          <div className="bot-log-head">
+            <span>Activity log</span>
+            <span className="muted tiny">{logLines.length ? `Latest ${logLines.length}` : 'Empty'}</span>
+          </div>
           <div className="bot-log">
             {logLines.length === 0 ? (
               <div className="bot-log-line info">
