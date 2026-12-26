@@ -36,6 +36,7 @@ export interface ToastItem {
 
 interface AppState {
   ready: boolean
+  bootError: string | null
   page: PageName
   routeId?: string
   settings: Settings | null
@@ -68,6 +69,7 @@ interface AppState {
 
 export const useApp = create<AppState>((set, get) => ({
   ready: false,
+  bootError: null,
   page: 'home',
   settings: null,
   instances: [],
@@ -82,24 +84,38 @@ export const useApp = create<AppState>((set, get) => ({
   pendingLaunch: null,
 
   init: async () => {
-    try {
-      const [settings, instances, accounts, system, launch, news] = await Promise.all([
-        api.settings.get(),
-        api.instances.list(),
-        api.accounts.list(),
-        api.system.info(),
-        api.launch.status(),
-        api.news.list().catch(() => [] as NewsItem[])
-      ])
-      const activeInstanceId =
-        instances.find((i) => i.id === settings.lastInstanceId)?.id ?? instances[0]?.id
-      set({ settings, instances, accounts, system, launch, news, activeInstanceId })
-      void get().refreshStats()
-    } catch (error) {
-      get().toast((error as Error).message, 'error')
-    } finally {
-      set({ ready: true })
+    set({ ready: false, bootError: null })
+    // Each call is settled on its own. One slow or broken part (system info on an
+    // odd machine, a locked database) must not leave the window on the splash
+    // screen with no message, which is what a single Promise.all did before.
+    const failures: string[] = []
+    const settle = async <T,>(promise: Promise<T>, fallback: T, what: string): Promise<T> => {
+      try {
+        return await promise
+      } catch (error) {
+        failures.push(`${what}: ${(error as Error).message}`)
+        return fallback
+      }
     }
+    const [settings, instances, accounts, system, launch, news] = await Promise.all([
+      settle<Settings | null>(api.settings.get(), null, 'Settings'),
+      settle<Instance[]>(api.instances.list(), [], 'Instances'),
+      settle<Account[]>(api.accounts.list(), [], 'Accounts'),
+      settle<SystemInfo | null>(api.system.info(), null, 'System info'),
+      settle<LaunchStatus>(api.launch.status(), { running: false }, 'Launch status'),
+      settle<NewsItem[]>(api.news.list(), [], 'News')
+    ])
+    // Without settings the whole window is styled by nothing, so that is the one
+    // failure worth a screen of its own with a retry.
+    if (!settings) {
+      set({ bootError: failures.join('\n') || 'The launcher could not read its settings.', ready: true })
+      return
+    }
+    const activeInstanceId =
+      instances.find((i) => i.id === settings.lastInstanceId)?.id ?? instances[0]?.id
+    set({ settings, instances, accounts, system, launch, news, activeInstanceId, ready: true })
+    if (failures.length) get().toast(failures[0], 'error')
+    void get().refreshStats()
   },
 
   navigate: (page, id) => set({ page, routeId: id }),
@@ -110,12 +126,18 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   refreshInstances: async () => {
-    const instances = await api.instances.list()
-    const current = get().activeInstanceId
-    set({
-      instances,
-      activeInstanceId: instances.some((i) => i.id === current) ? current : instances[0]?.id
-    })
+    // Called from timers and event handlers with void: a rejection here used to
+    // surface as an unhandled promise and leave the old list on screen.
+    try {
+      const instances = await api.instances.list()
+      const current = get().activeInstanceId
+      set({
+        instances,
+        activeInstanceId: instances.some((i) => i.id === current) ? current : instances[0]?.id
+      })
+    } catch (error) {
+      get().toast((error as Error).message, 'error')
+    }
   },
 
   refreshAccounts: async () => {
