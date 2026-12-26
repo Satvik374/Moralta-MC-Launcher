@@ -11,6 +11,7 @@ import BootError from './components/BootError'
 import ImportLaunchers from './components/ImportLaunchers'
 import CommandPalette from './components/CommandPalette'
 import UpdateDialog from './components/UpdateDialog'
+import ErrorBoundary from './components/ErrorBoundary'
 import Dashboard from './pages/Dashboard'
 import Instances from './pages/Instances'
 import InstanceDetail from './pages/InstanceDetail'
@@ -163,7 +164,9 @@ export default function App(): JSX.Element {
         <div className="main">
           <TitleBar />
           <main className="content" key={`${page}-${routeId ?? ''}`}>
-            <Page />
+            <ErrorBoundary key={`${page}-${routeId ?? ''}`}>
+              <Page />
+            </ErrorBoundary>
           </main>
         </div>
       </div>
