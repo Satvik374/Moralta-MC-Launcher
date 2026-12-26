@@ -148,13 +148,13 @@ export default function Viewer(): JSX.Element {
       icon: MapPin,
       value: status.position
         ? `${status.position.x} / ${status.position.y} / ${status.position.z}`
-        : '\u2014'
+        : '—'
     },
-    { label: 'Dimension', icon: Compass, value: status.dimension ? status.dimension.replace(/^minecraft:/, '') : '\u2014' },
-    { label: 'Health', icon: Heart, value: status.health === undefined ? '\u2014' : String(status.health) },
-    { label: 'Food', icon: Utensils, value: status.food === undefined ? '\u2014' : String(status.food) },
-    { label: 'Players', icon: Users, value: status.state === 'online' ? String(players.length) : '\u2014' },
-    { label: 'Entities', icon: Boxes, value: status.entities === undefined ? '\u2014' : String(status.entities) }
+    { label: 'Dimension', icon: Compass, value: status.dimension ? status.dimension.replace(/^minecraft:/, '') : '—' },
+    { label: 'Health', icon: Heart, value: status.health === undefined ? '—' : String(status.health) },
+    { label: 'Food', icon: Utensils, value: status.food === undefined ? '—' : String(status.food) },
+    { label: 'Players', icon: Users, value: status.state === 'online' ? String(players.length) : '—' },
+    { label: 'Entities', icon: Boxes, value: status.entities === undefined ? '—' : String(status.entities) }
   ]
 
   return (
@@ -201,7 +201,7 @@ export default function Viewer(): JSX.Element {
             />
           </Field>
 
-          <Field label="Bot username" hint="3\u201316 characters. Offline mode: the name is not verified.">
+          <Field label="Bot username" hint="3–16 characters. Offline mode: the name is not verified.">
             <input
               className="input"
               value={form.username}
@@ -221,7 +221,7 @@ export default function Viewer(): JSX.Element {
             />
           </Field>
 
-          <Field label={`View distance \u00b7 ${form.viewDistance} chunks`}>
+          <Field label={`View distance · ${form.viewDistance} chunks`}>
             <input
               type="range"
               min={2}
@@ -240,7 +240,7 @@ export default function Viewer(): JSX.Element {
                 onChange={(value) => patch({ firstPerson: value })}
                 label="First person camera"
               />
-              <span className="small muted">{form.firstPerson ? 'First person' : 'Bird\u2019s eye'}</span>
+              <span className="small muted">{form.firstPerson ? 'First person' : 'Bird’s eye'}</span>
             </div>
           </div>
 
@@ -281,8 +281,8 @@ export default function Viewer(): JSX.Element {
                 <div className="viewer-overlay">
                   <Radar size={13} />
                   <span>
-                    {status.username} \u00b7 {status.host}:{status.port}
-                    {status.version ? ` \u00b7 ${status.version}` : ''}
+                    {status.username} · {status.host}:{status.port}
+                    {status.version ? ` · ${status.version}` : ''}
                   </span>
                 </div>
               </>
@@ -291,7 +291,7 @@ export default function Viewer(): JSX.Element {
                 <div className="viewer-empty-icon">
                   {status.state === 'connecting' ? <Spinner size={26} /> : <BotIcon size={30} strokeWidth={1.6} />}
                 </div>
-                <h3>{status.state === 'connecting' ? 'Joining the server\u2026' : 'No bot connected'}</h3>
+                <h3>{status.state === 'connecting' ? 'Joining the server…' : 'No bot connected'}</h3>
                 <p className="muted small">
                   {status.state === 'connecting'
                     ? 'Waiting for spawn. The viewer opens as soon as the bot is in a world.'
