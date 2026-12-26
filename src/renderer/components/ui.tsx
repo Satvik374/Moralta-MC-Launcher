@@ -31,13 +31,23 @@ export function Modal({
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
 
-  // Escape closes, the page behind stops scrolling, focus moves into the dialog
-  // and returns to the trigger on close.
+  // Escape closes, the page behind stops scrolling and is made inert, focus
+  // moves into the dialog, Tab stays inside it, and focus returns to the trigger
+  // on close.
   useEffect(() => {
     if (!open) return
     previouslyFocused.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    // Everything behind the dialog is inert: no click, no Tab, no screen reader.
+    const behind: HTMLElement[] = []
+    Array.from(document.body.children).forEach((child) => {
+      if (child instanceof HTMLElement && child !== dialog.current?.parentElement) {
+        behind.push(child)
+        child.setAttribute('inert', '')
+        child.setAttribute('aria-hidden', 'true')
+      }
+    })
     const focusTimer = window.setTimeout(() => {
       // Prefer the first form field: opening a dialog should land on what you type into.
       const target =
@@ -46,10 +56,45 @@ export function Modal({
         dialog.current?.querySelector<HTMLElement>('button')
       ;(target ?? dialog.current)?.focus({ preventScroll: true })
     }, 40)
+    const focusable = (): HTMLElement[] => {
+      const root = dialog.current
+      if (!root) return []
+      const selector =
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      return Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(
+        (node) => !node.hasAttribute('inert') && node.getClientRects().length > 0
+      )
+    }
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         event.preventDefault()
         onCloseRef.current()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const root = dialog.current
+      if (!root) return
+      const items = focusable()
+      if (items.length === 0) {
+        // Nothing to tab to: keep focus on the dialog itself.
+        event.preventDefault()
+        root.focus({ preventScroll: true })
+        return
+      }
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (!root.contains(active)) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first).focus()
+        return
+      }
+      if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -57,6 +102,10 @@ export function Modal({
       window.clearTimeout(focusTimer)
       window.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
+      behind.forEach((child) => {
+        child.removeAttribute('inert')
+        child.removeAttribute('aria-hidden')
+      })
       previouslyFocused.current?.focus?.({ preventScroll: true })
     }
   }, [open])
@@ -180,7 +229,14 @@ export function Field({
 export function ProgressBar({ value, max, tone }: { value: number; max: number; tone?: string }): JSX.Element {
   const percent = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
   return (
-    <div className="progress-track">
+    <div
+      className="progress-track"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={`${percent}%`}
+    >
       <div className="progress-fill" style={{ width: `${percent}%`, background: tone }} />
     </div>
   )
@@ -196,12 +252,13 @@ export function Segmented<T extends string>({
   onChange: (id: T) => void
 }): JSX.Element {
   return (
-    <div className="segmented">
+    <div className="segmented" role="group">
       {options.map((option) => (
         <button
           key={option.id}
           type="button"
           className={value === option.id ? 'active' : ''}
+          aria-pressed={value === option.id}
           onClick={() => onChange(option.id)}
         >
           {option.label}
