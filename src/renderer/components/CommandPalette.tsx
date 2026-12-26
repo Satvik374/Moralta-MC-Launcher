@@ -155,6 +155,8 @@ export default function CommandPalette(): JSX.Element | null {
 
   // Ctrl/Cmd+K anywhere in the window. Registered on window so it also works
   // while a page owns focus (the palette itself is portalled to <body>).
+  // The titlebar button opens it through 'moralta:palette', so it does not
+  // have to fake a keyboard event.
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -162,8 +164,13 @@ export default function CommandPalette(): JSX.Element | null {
         setOpen((current) => !current)
       }
     }
+    const onOpen = (): void => setOpen((current) => !current)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('moralta:palette', onOpen)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('moralta:palette', onOpen)
+    }
   }, [])
 
   useEffect(() => {
