@@ -82,6 +82,17 @@ export default function Instances(): JSX.Element {
 
   const filteredVersions = useMemo(() => versions, [versions])
 
+  // The loader picks its own build when it has one, so only ask for a build
+  // version on the loaders that really take one.
+  const needsLoaderVersion =
+    form.loader !== 'vanilla' && form.loader !== 'optifine'
+  const canCreate =
+    form.name.trim().length > 0 &&
+    form.mcVersion.length > 0 &&
+    (!needsLoaderVersion || form.loaderVersion.length > 0) &&
+    !creating &&
+    !loaderLoading
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const matches = instances.filter((instance) => {
@@ -178,7 +189,7 @@ export default function Instances(): JSX.Element {
             className="select"
             aria-label="Sort instances"
             value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
+            onChange={(event) => setSort(event.target.value as 'recent' | 'name' | 'playtime' | 'created')}
           >
             <option value="recent">Recently played</option>
             <option value="name">Name A–Z</option>
@@ -192,7 +203,7 @@ export default function Instances(): JSX.Element {
           >
             <Star size={13} fill={favoritesOnly ? 'currentColor' : 'none'} /> Favourites
           </button>
-          <span className="muted tiny library-count">
+          <span className="muted tiny library-count" role="status" aria-live="polite">
             {visible.length} of {instances.length}
           </span>
         </div>
@@ -248,7 +259,7 @@ export default function Instances(): JSX.Element {
             <button className="btn" onClick={() => setOpen(false)}>
               Cancel
             </button>
-            <button className="btn btn-primary" disabled={creating || loaderLoading} onClick={() => void create()}>
+            <button className="btn btn-primary" disabled={!canCreate} onClick={() => void create()}>
               {creating ? <Spinner size={15} /> : <Plus size={15} />} Create instance
             </button>
           </>
