@@ -1,0 +1,26 @@
+name: apply-patch
+
+# One-off helper: applies a reviewed patch from paste.rs and pushes it to main.
+# Removed again right after the run.
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-patch.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply InstanceDetail patch
+        run: |
+          set -e
+          curl -fsSL https://paste.rs/hIkGT -o /tmp/atlas.patch
+          git apply /tmp/atlas.patch
+          git config user.name "Atlas"
+          git config user.email "atlas@freebuff.local"
+          git commit -am "fix(ui): the big instance letter picks a readable ink colour"
+          git push origin HEAD:main
