@@ -306,3 +306,27 @@
   .accent-swatches { justify-content: flex-start; }
 
 }
+
+/* 1080 follow up: keep the home hero two column and the wrapped stats even.
+   The narrow blocks above stack the hero and cap the side card at 360px, which
+   leaves the right half of the world card empty at 1080. These rules come last,
+   so they win. The hero values are the same ones the 1240 block already uses. */
+
+@media (max-width: 1120px) {
+
+  .dashboard-page .hero {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 24px;
+    padding: 26px 28px;
+  }
+
+  .dashboard-page .hero-side { max-width: none; margin-top: 0; }
+
+  .dashboard-page .hero::before {
+    background-image: linear-gradient(90deg, rgba(16, 22, 17, 0.97) 0%, rgba(16, 22, 17, 0.9) 42%, rgba(16, 22, 17, 0.42) 100%), url('../assets/mc-landscape.jpg');
+    background-position: center 52%;
+  }
+
+  .home-stats .stat { min-height: 72px; }
+
+}
