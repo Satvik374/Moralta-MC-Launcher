@@ -3,7 +3,7 @@ import { Bot as BotIcon, Boxes, Compass, ExternalLink, Heart, MapPin, Plug, Rada
 import { api } from '@/lib/api'
 import { useApp } from '@/store/app'
 import { Field, SectionHeader, Spinner, Toggle } from '@/components/ui'
-import type { BotConnectInput, BotStatus } from '@shared/types'
+import type { BotConnectInput, BotLogLine, BotStatus } from '@shared/types'
 
 const STORAGE_KEY = 'moralta.bot.connect'
 
@@ -57,6 +57,35 @@ const STATE_COPY: Record<BotStatus['state'], string> = {
   error: 'Failed'
 }
 
+const BOT_STATES: BotStatus['state'][] = ['idle', 'connecting', 'online', 'error']
+const LOG_KINDS: BotLogLine['kind'][] = ['info', 'chat', 'event', 'error']
+
+// Anything can arrive here: the bridge on launch, a partial test payload, or a
+// status from an older build. Trust nothing, so one bad field can never throw in
+// render and blank the whole window (the app has no error boundary).
+function normaliseStatus(raw: unknown): BotStatus {
+  const source = (raw ?? {}) as Partial<BotStatus>
+  const state = BOT_STATES.includes(source.state as BotStatus['state'])
+    ? (source.state as BotStatus['state'])
+    : 'idle'
+
+  const log: BotLogLine[] = Array.isArray(source.log)
+    ? source.log
+        .filter((line): line is BotLogLine => Boolean(line) && typeof line.text === 'string')
+        .map((line) => ({
+          at: typeof line.at === 'number' && Number.isFinite(line.at) ? line.at : Date.now(),
+          kind: LOG_KINDS.includes(line.kind) ? line.kind : 'info',
+          text: line.text
+        }))
+    : []
+
+  const players = Array.isArray(source.players)
+    ? source.players.filter((name): name is string => typeof name === 'string')
+    : undefined
+
+  return { ...source, state, log, players }
+}
+
 export default function Viewer(): JSX.Element {
   const toast = useApp((s) => s.toast)
   const [form, setForm] = useState<FormState>(() => readForm())
@@ -74,10 +103,10 @@ export default function Viewer(): JSX.Element {
   useEffect(() => {
     void api.bot
       .status()
-      .then(setStatus)
+      .then((next) => setStatus(normaliseStatus(next)))
       .catch(() => undefined)
     return window.launcher.on('bot:status', (payload) => {
-      setStatus(payload as BotStatus)
+      setStatus(normaliseStatus(payload))
     })
   }, [])
 
@@ -92,7 +121,7 @@ export default function Viewer(): JSX.Element {
         firstPerson: form.firstPerson,
         viewDistance: form.viewDistance
       }
-      setStatus(await api.bot.start(input))
+      setStatus(normaliseStatus(await api.bot.start(input)))
     } catch (error) {
       toast((error as Error).message, 'error')
     } finally {
@@ -102,7 +131,7 @@ export default function Viewer(): JSX.Element {
 
   const disconnect = async (): Promise<void> => {
     try {
-      setStatus(await api.bot.stop())
+      setStatus(normaliseStatus(await api.bot.stop()))
       toast('Bot disconnected.', 'info')
     } catch (error) {
       toast((error as Error).message, 'error')
@@ -119,13 +148,13 @@ export default function Viewer(): JSX.Element {
       icon: MapPin,
       value: status.position
         ? `${status.position.x} / ${status.position.y} / ${status.position.z}`
-        : '—'
+        : '\u2014'
     },
-    { label: 'Dimension', icon: Compass, value: status.dimension ? status.dimension.replace(/^minecraft:/, '') : '—' },
-    { label: 'Health', icon: Heart, value: status.health === undefined ? '—' : String(status.health) },
-    { label: 'Food', icon: Utensils, value: status.food === undefined ? '—' : String(status.food) },
-    { label: 'Players', icon: Users, value: status.state === 'online' ? String(players.length) : '—' },
-    { label: 'Entities', icon: Boxes, value: status.entities === undefined ? '—' : String(status.entities) }
+    { label: 'Dimension', icon: Compass, value: status.dimension ? status.dimension.replace(/^minecraft:/, '') : '\u2014' },
+    { label: 'Health', icon: Heart, value: status.health === undefined ? '\u2014' : String(status.health) },
+    { label: 'Food', icon: Utensils, value: status.food === undefined ? '\u2014' : String(status.food) },
+    { label: 'Players', icon: Users, value: status.state === 'online' ? String(players.length) : '\u2014' },
+    { label: 'Entities', icon: Boxes, value: status.entities === undefined ? '\u2014' : String(status.entities) }
   ]
 
   return (
@@ -172,7 +201,7 @@ export default function Viewer(): JSX.Element {
             />
           </Field>
 
-          <Field label="Bot username" hint="3–16 characters. Offline mode: the name is not verified.">
+          <Field label="Bot username" hint="3\u201316 characters. Offline mode: the name is not verified.">
             <input
               className="input"
               value={form.username}
@@ -192,7 +221,7 @@ export default function Viewer(): JSX.Element {
             />
           </Field>
 
-          <Field label={`View distance · ${form.viewDistance} chunks`}>
+          <Field label={`View distance \u00b7 ${form.viewDistance} chunks`}>
             <input
               type="range"
               min={2}
@@ -211,7 +240,7 @@ export default function Viewer(): JSX.Element {
                 onChange={(value) => patch({ firstPerson: value })}
                 label="First person camera"
               />
-              <span className="small muted">{form.firstPerson ? 'First person' : 'Bird’s eye'}</span>
+              <span className="small muted">{form.firstPerson ? 'First person' : 'Bird\u2019s eye'}</span>
             </div>
           </div>
 
@@ -252,8 +281,8 @@ export default function Viewer(): JSX.Element {
                 <div className="viewer-overlay">
                   <Radar size={13} />
                   <span>
-                    {status.username} · {status.host}:{status.port}
-                    {status.version ? ` · ${status.version}` : ''}
+                    {status.username} \u00b7 {status.host}:{status.port}
+                    {status.version ? ` \u00b7 ${status.version}` : ''}
                   </span>
                 </div>
               </>
@@ -262,7 +291,7 @@ export default function Viewer(): JSX.Element {
                 <div className="viewer-empty-icon">
                   {status.state === 'connecting' ? <Spinner size={26} /> : <BotIcon size={30} strokeWidth={1.6} />}
                 </div>
-                <h3>{status.state === 'connecting' ? 'Joining the server…' : 'No bot connected'}</h3>
+                <h3>{status.state === 'connecting' ? 'Joining the server\u2026' : 'No bot connected'}</h3>
                 <p className="muted small">
                   {status.state === 'connecting'
                     ? 'Waiting for spawn. The viewer opens as soon as the bot is in a world.'
