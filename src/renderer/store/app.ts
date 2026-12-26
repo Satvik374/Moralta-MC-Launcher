@@ -179,11 +179,15 @@ export const useApp = create<AppState>((set, get) => ({
     set({ launching: true })
     try {
       const status = await api.launch.start(id, server)
-      set({ launch: status, launching: false })
+      // The launch path sends install progress and never a payload with done or
+      // error, so the download dock used to sit there at its last percentage for
+      // the whole session. The downloads are finished once the game has started.
+      set({ launch: status, launching: false, progress: null })
       get().toast('Launching Minecraft…', 'success')
       await get().refreshInstances()
     } catch (error) {
-      set({ launching: false })
+      // Same on a failed download: the toast explains it, and the dock clears too.
+      set({ launching: false, progress: null })
       get().toast((error as Error).message, 'error')
     }
   },
