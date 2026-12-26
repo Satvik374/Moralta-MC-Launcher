@@ -171,10 +171,18 @@ export default function App(): JSX.Element {
         </div>
       </div>
       <ProgressDock />
-      <OfflineGate />
-      <ImportLaunchers />
-      <CommandPalette />
-      <UpdateDialog />
+      <ErrorBoundary variant="overlay" key={`offline-${page}`}>
+        <OfflineGate />
+      </ErrorBoundary>
+      <ErrorBoundary variant="overlay" key={`import-${page}`}>
+        <ImportLaunchers />
+      </ErrorBoundary>
+      <ErrorBoundary variant="overlay" key={`palette-${page}`}>
+        <CommandPalette />
+      </ErrorBoundary>
+      <ErrorBoundary variant="overlay" key={`update-${page}`}>
+        <UpdateDialog />
+      </ErrorBoundary>
       <Toasts />
     </>
   )
