@@ -27,6 +27,7 @@ import { ConfirmDialog, Field, Modal, ProgressBar, PromptDialog, Spinner, Toggle
 import Monitor from '@/components/Monitor'
 import { Lightbox } from '@/components/Lightbox'
 import { formatBytes, loaderLabel, playtime, relativeTime } from '@/lib/format'
+import { contrastInk } from '@/lib/contrast'
 import type {
   BackupInfo,
   CompatibilityReport,
@@ -98,7 +99,10 @@ export default function InstanceDetail(): JSX.Element {
       </button>
 
       <div className="card card-pad instance-head row gap-20 wrap">
-        <div className="instance-art instance-art-lg" style={{ background: instance.color }}>
+        <div
+          className="instance-art instance-art-lg"
+          style={{ background: instance.color, color: contrastInk(instance.color) }}
+        >
           {instance.name.charAt(0).toUpperCase()}
         </div>
         <div className="grow min-w-0">
