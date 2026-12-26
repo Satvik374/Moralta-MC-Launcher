@@ -423,6 +423,10 @@ export function registerIpc(): void {
     if (win.isMaximized()) win.unmaximize()
     else win.maximize()
   })
+  handle('window:isMaximized', () => {
+    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    return win ? win.isMaximized() : false
+  })
   handle('window:close', () => {
     BrowserWindow.getFocusedWindow()?.close()
   })

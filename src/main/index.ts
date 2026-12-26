@@ -39,6 +39,10 @@ function createWindow(): void {
 
   mainWindow.once('ready-to-show', () => mainWindow?.show())
 
+  // Tell the titlebar when the window is maximized so its button can read "Restore".
+  mainWindow.on('maximize', () => mainWindow?.webContents.send('window:state', true))
+  mainWindow.on('unmaximize', () => mainWindow?.webContents.send('window:state', false))
+
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://') || url.startsWith('http://')) void shell.openExternal(url)
     return { action: 'deny' }
