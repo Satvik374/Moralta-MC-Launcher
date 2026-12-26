@@ -1,0 +1,308 @@
+/* legibility.css
+   Loads after global.css (see src/renderer/main.tsx).
+
+   Two changes only:
+   1. Small text that was 10, 10.5, 11 or 11.5px is raised to 12 or 12.5px.
+      Same selectors as global.css, so the later file wins. No new !important.
+   2. The narrow-window layouts were written for widths under 1020px, which the
+      app cannot reach (main/index.ts sets minWidth 1080). They are copied here
+      with the smallest width raised to 1080, so the narrow layout runs now.
+      The live breakpoints 1160, 1180, 1240 and 1360 are untouched. The copied
+      blocks are verbatim from global.css, so they keep any !important they had.
+
+   Made from src/renderer/styles/global.css at 1b103d3. Nothing else changes.
+*/
+
+.status-pill { font-size: 12px }
+
+.brand-mark.small { font-size: 12px }
+
+.brand-sub { font-size: 12px }
+
+.nav-group-label { font-size: 12px }
+
+.tiny { font-size: 12.5px }
+
+.btn-sm { font-size: 12.5px }
+
+.field-hint { font-size: 12.5px }
+
+.panel-title { font-size: 12px }
+
+.badge { font-size: 12px }
+
+.chip { font-size: 12.5px }
+
+.instance-meta { font-size: 12.5px }
+
+.instance-foot { font-size: 12.5px }
+
+.stat-label { font-size: 12px }
+
+.stat-note { font-size: 12.5px }
+
+.table th { font-size: 12px }
+
+.browse-foot { font-size: 12.5px }
+
+.ai-action { font-size: 12px }
+
+.log-viewer { font-size: 12.5px }
+
+.meter-head { font-size: 12.5px }
+
+.kbd { font-size: 12px }
+
+.splash-status { font-size: 12px }
+
+/* was (max-width:1020px), now (max-width:1100px) (window cannot go below 1080px) */
+
+@media (max-width: 1100px) {
+
+  :root {
+
+    --sidebar: 76px;
+
+  }
+
+  .sidebar-brand {
+
+    justify-content: center;
+
+    padding: 18px 8px;
+
+  }
+
+  .brand-name,
+
+  .brand-sub,
+
+  .nav-group-label,
+
+  .nav-item span,
+
+  .sidebar-instance .min-w-0,
+
+  .account-card .min-w-0 {
+
+    display: none;
+
+  }
+
+  .nav-item {
+
+    justify-content: center;
+
+    padding: 11px;
+
+  }
+
+  .sidebar-instance,
+
+  .account-card {
+
+    justify-content: center;
+
+    padding: 6px;
+
+  }
+
+  .settings-layout {
+
+    grid-template-columns: 1fr;
+
+  }
+
+  .settings-nav {
+
+    flex-direction: row;
+
+    overflow-x: auto;
+
+    position: static;
+
+  }
+
+  .progress-dock {
+
+    left: 90px;
+
+  }
+
+}
+
+.install-label { font-size: 12px }
+
+.install-target-hint { font-size: 12px }
+
+.install-count { font-size: 12px }
+
+.version-sub { font-size: 12px }
+
+.version-option-sub { font-size: 12px }
+
+.build-facts { font-size: 12px }
+
+/* was (max-width:900px), now (max-width:1080px) (window cannot go below 1080px) */
+
+@media (max-width: 1080px) {
+
+  .install-gallery {
+
+    grid-template-columns: 1fr;
+
+  }
+
+}
+
+.lightbox-count { font-size: 12px }
+
+/* was (max-width:640px), now (max-width:1080px) (window cannot go below 1080px) */
+
+@media (max-width: 1080px) {
+
+  .lightbox {
+
+    padding: 52px 14px 14px;
+
+  }
+
+  .lightbox-arrow.left {
+
+    left: 8px;
+
+  }
+
+  .lightbox-arrow.right {
+
+    right: 8px;
+
+  }
+
+}
+
+.hud-label { font-size: 12px }
+
+.viewer-overlay { font-size: 12px }
+
+.bot-log { font-size: 12.5px }
+
+.titlebar-palette { font-size: 12px }
+
+.titlebar-palette kbd,.palette-kbd { font-size: 12px }
+
+.palette-hint { font-size: 12px }
+
+.palette-foot { font-size: 12px }
+
+.screenshot-meta { font-size: 12px }
+
+.update-progress-meta { font-size: 12.5px }
+
+.dashboard-page .home-stat .stat-label { font-size: 12px }
+
+/* was (max-width:900px), now (max-width:1080px) (window cannot go below 1080px) */
+
+@media (max-width: 1080px) {
+  .dashboard-page .hero {
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 20px;
+    padding: 28px;
+  }
+}
+
+/* was (max-width:680px), now (max-width:1080px) (window cannot go below 1080px) */
+
+@media (max-width: 1080px) {
+  .dashboard-page .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 24px;
+  }
+
+  .dashboard-page .hero::before {
+    background-image: linear-gradient(90deg, rgba(13, 18, 15, 0.92), rgba(13, 18, 15, 0.65)), url('../assets/mc-landscape.jpg');
+  }
+
+  .dashboard-page .hero-side {
+    max-width: 360px;
+  }
+
+  .dashboard-page .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ai-chat-meta { font-size: 12px }
+
+.dashboard-news-count { font-size: 12px }
+
+.dashboard-tool-copy small { font-size: 12px }
+
+/* was (max-width:680px), now (max-width:1080px) (window cannot go below 1080px) */
+
+@media (max-width: 1080px) {
+
+  .dashboard-tools { padding: 15px; }
+
+  .dashboard-tools-grid { grid-template-columns: minmax(0,1fr); }
+
+  .dashboard-tools-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
+
+}
+
+/* was (max-width:680px), now (max-width:1080px) (window cannot go below 1080px) */
+
+@media (max-width: 1080px) {
+
+  .hero-world { height: 98px; }
+
+}
+
+.brand-sub { font-size: 12.5px }
+
+.badge { font-size: 12.5px }
+
+.home-stats .stat-label { font-size: 12px }
+
+.dashboard-tool-copy small { font-size: 12.5px }
+
+.skin-view-label { font-size: 12.5px }
+
+.msg-role { font-size: 12.5px }
+
+.md th { font-size: 12px }
+
+/* was (max-width:1000px), now (max-width:1120px) (window cannot go below 1080px) */
+
+@media (max-width: 1120px) {
+
+  .dashboard-page .hero { grid-template-columns: minmax(0, 1fr); }
+
+  .hero-side { margin-top: 4px; }
+
+  .home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+
+  .home-stats .stat:nth-child(2) { border-right: 0; }
+
+  .dashboard-split { grid-template-columns: minmax(0, 1fr); }
+
+  .dashboard-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .viewer-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .viewer-form { position: static; }
+
+  .crash-layout { grid-template-columns: minmax(0, 1fr); }
+
+  .ai-chats { width: 196px; }
+
+  .prompt-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .setting-row { align-items: stretch; flex-direction: column; gap: 10px; }
+
+  .setting-control, .setting-control:has(textarea) { width: 100%; max-width: none; justify-content: flex-start; }
+
+  .accent-swatches { justify-content: flex-start; }
+
+}
