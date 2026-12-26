@@ -5,6 +5,7 @@ import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
 import { Modal } from '@/components/ui'
 import { loaderLabel, playtime, relativeTime } from '@/lib/format'
+import { contrastInk } from '@/lib/contrast'
 
 export default function InstanceCard({
   instance,
@@ -39,9 +40,23 @@ export default function InstanceCard({
   }
 
   return (
-    <div className="card card-hover instance-card" onClick={() => onOpen(instance)}>
+    <div
+      className="card card-hover instance-card"
+      role="button"
+      tabIndex={0}
+      aria-label={`Open ${instance.name}`}
+      onClick={() => onOpen(instance)}
+      onKeyDown={(event) => {
+        // Only act when the card itself has focus, not one of its buttons.
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onOpen(instance)
+        }
+      }}
+    >
       <div className="instance-top">
-        <div className="instance-art" style={{ background: instance.color }}>
+        <div className="instance-art" style={{ background: instance.color, color: contrastInk(instance.color) }}>
           {instance.name.charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0 grow">
