@@ -7,6 +7,7 @@ import Toasts from './components/Toasts'
 import Splash from './components/Splash'
 import ProgressDock from './components/ProgressDock'
 import OfflineGate from './components/OfflineGate'
+import BootError from './components/BootError'
 import ImportLaunchers from './components/ImportLaunchers'
 import CommandPalette from './components/CommandPalette'
 import UpdateDialog from './components/UpdateDialog'
@@ -60,6 +61,7 @@ const pageComponents: Record<PageName, () => JSX.Element> = {
 
 export default function App(): JSX.Element {
   const ready = useApp((s) => s.ready)
+  const bootError = useApp((s) => s.bootError)
   const page = useApp((s) => s.page)
   const routeId = useApp((s) => s.routeId)
   const settings = useApp((s) => s.settings)
@@ -140,6 +142,12 @@ export default function App(): JSX.Element {
     if (settings.music) startAmbient()
     else stopAmbient()
   }, [settings?.music])
+
+  // A failed boot must say so and offer a retry. Falling through to the splash
+  // screen here left the window on the logo forever with nothing on it.
+  if (bootError) {
+    return <BootError message={bootError} onRetry={() => void init()} />
+  }
 
   if (!booted || !settings || !introDone || !splashGone) {
     return <Splash exiting={booted && introDone} />
