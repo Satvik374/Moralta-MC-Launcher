@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Copy, FolderOpen, MoreHorizontal, Play, Square, Star, Trash2 } from 'lucide-react'
 import type { Instance } from '@shared/types'
 import { useApp } from '@/store/app'
@@ -21,9 +21,26 @@ export default function InstanceCard({
   const toast = useApp((s) => s.toast)
   const refreshInstances = useApp((s) => s.refreshInstances)
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
   const running = launch.running && launch.instanceId === instance.id
+
+  // Keyboard: move focus into the menu when it opens, and let Escape close it
+  // and put focus back on the button that opened it.
+  useEffect(() => {
+    if (!menuOpen) return
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setMenuOpen(false)
+      menuButtonRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => document.removeEventListener('keydown', onKeyDown, true)
+  }, [menuOpen])
 
   const remove = async (deleteFiles: boolean): Promise<void> => {
     setRemoving(true)
@@ -111,9 +128,11 @@ export default function InstanceCard({
         </button>
         <div className="instance-more">
           <button
+            ref={menuButtonRef}
             className={`icon-btn${menuOpen ? ' is-open' : ''}`}
             title="More actions"
             aria-label={`More actions for ${instance.name}`}
+            aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
@@ -122,7 +141,19 @@ export default function InstanceCard({
           {menuOpen && (
             <>
               <button className="menu-scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
-              <div className="menu-panel" role="menu">
+              <div
+                className="menu-panel"
+                role="menu"
+                ref={menuRef}
+                aria-label={`Actions for ${instance.name}`}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.stopPropagation()
+                    setMenuOpen(false)
+                    menuButtonRef.current?.focus()
+                  }
+                }}
+              >
                 <button
                   role="menuitem"
                   onClick={async () => {
