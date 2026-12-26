@@ -196,6 +196,20 @@ export const useApp = create<AppState>((set, get) => ({
 
   stopGame: async () => {
     await api.launch.stop()
+    // The kill is only a signal: the main process keeps the run marked as running
+    // until the game process reports closed, and a launch in that gap is refused
+    // with "A game is already running". Keep the running state until the exit is
+    // real, so Play cannot be pressed while the old game is still closing.
+    const deadline = Date.now() + 10000
+    let running = true
+    while (running && Date.now() < deadline) {
+      try {
+        running = (await api.launch.status()).running
+      } catch {
+        running = false
+      }
+      if (running) await new Promise((resolve) => setTimeout(resolve, 250))
+    }
     set({ launch: { running: false } })
   },
 
