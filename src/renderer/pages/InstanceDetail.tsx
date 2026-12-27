@@ -501,8 +501,50 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
 
       <div className="card">
         {loading ? (
-          <div className="row gap-8 muted small" style={{ padding: 24 }}>
-            <Spinner size={15} /> Scanning mods folder…
+          <div className="col" role="status" aria-live="polite">
+            <span className="muted small" style={{ padding: '14px 14px 0' }}>
+              Scanning mods folder…
+            </span>
+            <div className="table-wrap" aria-hidden="true">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 44 }}>On</th>
+                    <th>Mod</th>
+                    <th>Version</th>
+                    <th>Loader</th>
+                    <th style={{ width: 180 }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[0, 1, 2, 3].map((index) => (
+                    <tr key={index}>
+                      <td>
+                        <div className="skeleton" style={{ width: 34, height: 18, borderRadius: 999 }} />
+                      </td>
+                      <td>
+                        <div className="row gap-8">
+                          <div className="skeleton" style={{ width: 26, height: 26, borderRadius: 6 }} />
+                          <div className="col gap-4 grow">
+                            <div className="skeleton skeleton-line w-45" />
+                            <div className="skeleton skeleton-line w-70" />
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="skeleton skeleton-line" style={{ width: 56 }} />
+                      </td>
+                      <td>
+                        <div className="skeleton skeleton-line" style={{ width: 48 }} />
+                      </td>
+                      <td>
+                        <div className="skeleton skeleton-line" style={{ width: 96 }} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ) : mods.length === 0 ? (
           <div className="empty" style={{ border: 0 }}>
@@ -1075,8 +1117,19 @@ function ScreenshotsTab({ instance }: { instance: Instance }): JSX.Element {
       </div>
 
       {loading ? (
-        <div className="row gap-8 muted small" style={{ padding: 24 }}>
-          <Spinner size={15} /> Reading screenshots…
+        <div className="col gap-8" role="status" aria-live="polite">
+          <span className="muted small">Reading screenshots…</span>
+          <div className="screenshot-grid" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5].map((index) => (
+              <div className="screenshot-card" key={index}>
+                <div className="skeleton" style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 8 }} />
+                <div className="screenshot-meta">
+                  <span className="skeleton skeleton-line" style={{ display: 'block', width: '45%' }} />
+                  <span className="skeleton skeleton-line" style={{ display: 'block', width: 64 }} />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ) : shots.length === 0 ? (
         <div className="empty">
