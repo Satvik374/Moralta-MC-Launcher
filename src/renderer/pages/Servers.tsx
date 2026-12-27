@@ -204,7 +204,8 @@ export default function Servers(): JSX.Element {
       </div>
 
       {loading ? (
-        <div className="card list" aria-label="Loading servers" aria-busy="true">
+        <div className="card list" role="status" aria-label="Loading servers" aria-busy="true">
+          <span className="sr-only">Loading servers</span>
           {Array.from({ length: 4 }, (_, index) => (
             <div className="list-row" key={index}>
               <div className="skeleton skeleton-icon" style={{ width: 34, height: 34 }} />

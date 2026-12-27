@@ -140,7 +140,8 @@ export default function Worlds(): JSX.Element {
           </div>
 
           {loading ? (
-            <div className="col gap-12" aria-label="Reading world metadata" aria-busy="true">
+            <div className="col gap-12" role="status" aria-label="Loading worlds" aria-busy="true">
+              <span className="sr-only">Loading worlds</span>
               {Array.from({ length: 3 }, (_, index) => (
                 <div className="card list-row" key={index}>
                   <div className="skeleton skeleton-icon" style={{ width: 62, height: 62 }} />
