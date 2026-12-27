@@ -1257,8 +1257,13 @@ function LogsTab({ instance }: { instance: Instance }): JSX.Element {
             style={{ width: 320 }}
             value={active}
             onChange={async (event) => {
-              setActive(event.target.value)
-              setContent(await api.logs.read(event.target.value))
+              const path = event.target.value
+              setActive(path)
+              try {
+                setContent(await api.logs.read(path))
+              } catch (error) {
+                toast((error as Error).message, 'error')
+              }
             }}
           >
             {logs.map((log) => (

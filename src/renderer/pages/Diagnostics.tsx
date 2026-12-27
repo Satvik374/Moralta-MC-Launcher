@@ -38,14 +38,22 @@ export default function Diagnostics(): JSX.Element {
   const [busy, setBusy] = useState('')
 
   const load = useCallback(async () => {
-    const list = await api.diagnostics.crashes()
-    setCrashes(list)
-    if (!selected && list[0]) setSelected(list[0])
-    if (activeInstanceId) {
-      const files = await api.logs.list(activeInstanceId).catch(() => [])
-      setLogs(files)
+    try {
+      const list = await api.diagnostics.crashes()
+      setCrashes(list)
+      if (!selected && list[0]) setSelected(list[0])
+    } catch (error) {
+      toast((error as Error).message, 'error')
     }
-  }, [selected, activeInstanceId])
+    if (activeInstanceId) {
+      try {
+        const files = await api.logs.list(activeInstanceId)
+        setLogs(files)
+      } catch (error) {
+        toast((error as Error).message, 'error')
+      }
+    }
+  }, [selected, activeInstanceId, toast])
 
   useEffect(() => {
     void load()
