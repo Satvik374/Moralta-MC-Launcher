@@ -1,5 +1,0 @@
-{
-  "name": "moralta-fold",
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
-  "postCreateCommand": "bash .devcontainer/fold.sh"
-}
