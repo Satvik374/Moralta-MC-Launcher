@@ -174,8 +174,12 @@ export default function Performance(): JSX.Element {
             <button
               className="btn btn-primary"
               onClick={async () => {
-                await patchSettings({ ramMax: maxRam, javaArgs })
-                toast('Defaults saved', 'success')
+                try {
+                  await patchSettings({ ramMax: maxRam, javaArgs })
+                  toast('Defaults saved', 'success')
+                } catch (error) {
+                  toast((error as Error).message, 'error')
+                }
               }}
             >
               <Save size={14} /> Save defaults

@@ -301,8 +301,12 @@ export default function Instances(): JSX.Element {
                   className="icon-btn"
                   title="Choose folder"
                   onClick={async () => {
-                    const folder = await api.app.chooseFolder()
-                    if (folder) setForm({ ...form, path: folder })
+                    try {
+                      const folder = await api.app.chooseFolder()
+                      if (folder) setForm({ ...form, path: folder })
+                    } catch (error) {
+                      toast((error as Error).message, 'error')
+                    }
                   }}
                 >
                   <FolderOpen size={15} />

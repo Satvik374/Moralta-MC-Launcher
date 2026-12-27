@@ -26,10 +26,14 @@ export default function Skins(): JSX.Element {
   const current = skins.find((s) => s.id === selected)
 
   const load = useCallback(async () => {
-    const list = await api.skins.list()
-    setSkins(list)
-    if (list[0] && !selected) setSelected(list[0].id)
-  }, [selected])
+    try {
+      const list = await api.skins.list()
+      setSkins(list)
+      if (list[0] && !selected) setSelected(list[0].id)
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
+  }, [selected, toast])
 
   useEffect(() => {
     void load()
@@ -157,8 +161,12 @@ export default function Skins(): JSX.Element {
                 disabled={!current}
                 onClick={async () => {
                   if (!current) return
-                  setSkins(await api.skins.remove(current.id))
-                  setSelected('')
+                  try {
+                    setSkins(await api.skins.remove(current.id))
+                    setSelected('')
+                  } catch (error) {
+                    toast((error as Error).message, 'error')
+                  }
                 }}
               >
                 <Trash2 size={14} /> Delete

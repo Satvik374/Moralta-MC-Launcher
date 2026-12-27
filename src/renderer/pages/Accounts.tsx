@@ -22,17 +22,23 @@ export default function Accounts(): JSX.Element {
   useEffect(() => {
     if (!device || !polling) return
     const timer = window.setInterval(async () => {
-      const result = await api.accounts.devicePoll(device.userCode)
-      if (result.status === 'success') {
+      try {
+        const result = await api.accounts.devicePoll(device.userCode)
+        if (result.status === 'success') {
+          setPolling(false)
+          setDevice(null)
+          await refreshAccounts()
+          toast(`Signed in as ${result.account?.name}`, 'success')
+        } else if (result.status === 'error') {
+          setPolling(false)
+          setDevice(null)
+          await refreshAccounts()
+          toast(result.error ?? 'Sign-in failed', 'error')
+        }
+      } catch (error) {
         setPolling(false)
         setDevice(null)
-        await refreshAccounts()
-        toast(`Signed in as ${result.account?.name}`, 'success')
-      } else if (result.status === 'error') {
-        setPolling(false)
-        setDevice(null)
-        await refreshAccounts()
-        toast(result.error ?? 'Sign-in failed', 'error')
+        toast((error as Error).message, 'error')
       }
     }, Math.max(device.interval, 4) * 1000)
     return () => window.clearInterval(timer)
@@ -124,8 +130,12 @@ export default function Accounts(): JSX.Element {
                   <button
                     className="btn btn-sm"
                     onClick={async () => {
-                      await api.accounts.setActive(account.id)
-                      await refreshAccounts()
+                      try {
+                        await api.accounts.setActive(account.id)
+                        await refreshAccounts()
+                      } catch (error) {
+                        toast((error as Error).message, 'error')
+                      }
                     }}
                   >
                     Use this account
@@ -167,8 +177,12 @@ export default function Accounts(): JSX.Element {
               <button
                 className="btn btn-sm"
                 onClick={async () => {
-                  await api.settings.update({ microsoftClientId: clientId })
-                  toast('Client ID saved', 'success')
+                  try {
+                    await api.settings.update({ microsoftClientId: clientId })
+                    toast('Client ID saved', 'success')
+                  } catch (error) {
+                    toast((error as Error).message, 'error')
+                  }
                 }}
               >
                 Save
@@ -256,9 +270,13 @@ export default function Accounts(): JSX.Element {
         onClose={() => setRemoveTarget(null)}
         onConfirm={async () => {
           if (!removeTarget) return
-          await api.accounts.remove(removeTarget.id)
-          toast('Account removed', 'success')
-          await refreshAccounts()
+          try {
+            await api.accounts.remove(removeTarget.id)
+            toast('Account removed', 'success')
+            await refreshAccounts()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
         }}
       />
     </div>

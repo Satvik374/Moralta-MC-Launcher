@@ -472,9 +472,13 @@ function ModsTab({ instance }: { instance: Instance }): JSX.Element {
           disabled={!profileId}
           onClick={async () => {
             if (!profileId) return
-            await api.mods.deleteProfile(profileId)
-            setProfileId('')
-            await load()
+            try {
+              await api.mods.deleteProfile(profileId)
+              setProfileId('')
+              await load()
+            } catch (error) {
+              toast((error as Error).message, 'error')
+            }
           }}
         >
           Delete
@@ -764,10 +768,14 @@ function WorldsTab({ instance }: { instance: Instance }): JSX.Element {
           <button
             className="btn btn-sm"
             onClick={async () => {
-              const imported = await api.worlds.import(instance.id)
-              if (imported) {
-                toast('World imported', 'success')
-                await load()
+              try {
+                const imported = await api.worlds.import(instance.id)
+                if (imported) {
+                  toast('World imported', 'success')
+                  await load()
+                }
+              } catch (error) {
+                toast((error as Error).message, 'error')
               }
             }}
           >
@@ -885,8 +893,12 @@ function WorldsTab({ instance }: { instance: Instance }): JSX.Element {
                   title="Delete this backup"
                   aria-label={`Delete ${backup.label ?? 'backup'}`}
                   onClick={async () => {
-                    await api.worlds.deleteBackup(backup.id)
-                    await load()
+                    try {
+                      await api.worlds.deleteBackup(backup.id)
+                      await load()
+                    } catch (error) {
+                      toast((error as Error).message, 'error')
+                    }
                   }}
                 >
                   <Trash2 size={14} />
@@ -1264,8 +1276,12 @@ function LogsTab({ instance }: { instance: Instance }): JSX.Element {
             className="btn btn-sm"
             disabled={!active}
             onClick={async () => {
-              await navigator.clipboard.writeText(content)
-              toast('Log copied to clipboard', 'success')
+              try {
+                await navigator.clipboard.writeText(content)
+                toast('Log copied to clipboard', 'success')
+              } catch (error) {
+                toast((error as Error).message, 'error')
+              }
             }}
           >
             Copy log

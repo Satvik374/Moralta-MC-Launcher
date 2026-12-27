@@ -144,9 +144,13 @@ export default function Diagnostics(): JSX.Element {
               className="icon-btn tiny"
               title="Clear history"
               onClick={async () => {
-                await api.diagnostics.clear()
-                setCrashes([])
-                setSelected(null)
+                try {
+                  await api.diagnostics.clear()
+                  setCrashes([])
+                  setSelected(null)
+                } catch (error) {
+                  toast((error as Error).message, 'error')
+                }
               }}
             >
               <Trash2 size={13} />
@@ -245,9 +249,13 @@ export default function Diagnostics(): JSX.Element {
                       <button
                         className="btn btn-sm"
                         onClick={async () => {
-                          const text = await api.logs.read(selected.logFile as string)
-                          await navigator.clipboard.writeText(text)
-                          toast('Log copied', 'success')
+                          try {
+                            const text = await api.logs.read(selected.logFile as string)
+                            await navigator.clipboard.writeText(text)
+                            toast('Log copied', 'success')
+                          } catch (error) {
+                            toast((error as Error).message, 'error')
+                          }
                         }}
                       >
                         <Clipboard size={13} /> Copy
@@ -298,7 +306,11 @@ export default function Diagnostics(): JSX.Element {
                     <button
                       className="btn btn-sm"
                       onClick={async () => {
-                        setLogContent(await api.logs.read(log.path))
+                        try {
+                          setLogContent(await api.logs.read(log.path))
+                        } catch (error) {
+                          toast((error as Error).message, 'error')
+                        }
                       }}
                     >
                       View
