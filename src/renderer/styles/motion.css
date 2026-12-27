@@ -8,6 +8,9 @@
    - Nothing is longer than ~400ms. Motion has to make the app feel faster.
    - Every animation ends on `transform: none`, so no element keeps a
      transform after it lands (a stuck transform would trap fixed children).
+   - Overlays that use framer-motion (modal, palette, lightbox, dock, toasts)
+     get their enter and exit from the component. This file only adds
+     will-change to them, so nothing animates twice.
    - The two toggles that already exist still win: the app's own
      "animations" switch (.no-anim) and the OS reduced-motion setting.
 */
@@ -62,6 +65,17 @@
   from {
     opacity: 0;
     transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mo-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -269,6 +283,61 @@
   animation-delay: 200ms;
 }
 
+/* ============================== Settings layout ============================== */
+/* The settings nav and its rows arrive the same way the other lists do. */
+.settings-layout > *,
+.settings-nav button {
+  animation: mo-item-in var(--mo-base) var(--mo-ease-out) both;
+}
+
+.settings-layout > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.settings-nav button:nth-child(2) {
+  animation-delay: 20ms;
+}
+
+.settings-nav button:nth-child(3) {
+  animation-delay: 40ms;
+}
+
+.settings-nav button:nth-child(4) {
+  animation-delay: 60ms;
+}
+
+.settings-nav button:nth-child(n + 5) {
+  animation-delay: 80ms;
+}
+
+.setting-row {
+  animation: mo-item-in var(--mo-base) var(--mo-ease-out) both;
+}
+
+.setting-row:nth-child(2) {
+  animation-delay: 30ms;
+}
+
+.setting-row:nth-child(3) {
+  animation-delay: 60ms;
+}
+
+.setting-row:nth-child(4) {
+  animation-delay: 90ms;
+}
+
+.setting-row:nth-child(5) {
+  animation-delay: 120ms;
+}
+
+.setting-row:nth-child(6) {
+  animation-delay: 150ms;
+}
+
+.setting-row:nth-child(n + 7) {
+  animation-delay: 140ms;
+}
+
 /* ============================== Buttons, cards, rows, tabs ============================== */
 .btn,
 .play-button,
@@ -341,8 +410,22 @@
   transform: scale(1.06);
 }
 
-/* Keyboard focus stays loud: the outline is kept, a soft ring sits under it. */
-:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+/* Keyboard focus stays loud everywhere: the app outline is kept, and a soft
+   ring sits under it. This covers buttons, links, fields, menu summaries,
+   switches and anything given a tab stop. */
+:where(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex],
+    [role='button'],
+    [role='switch'],
+    [role='option'],
+    [role='menuitem']
+  ):focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 82%, transparent);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
@@ -364,6 +447,7 @@
   background: var(--accent);
   transform-origin: 50% 50%;
   animation: mo-indicator var(--mo-base) var(--mo-ease-soft) both;
+  will-change: transform;
 }
 
 /* ============================== Brand and title bar ============================== */
@@ -386,6 +470,7 @@
 
 .status-pill.live .pulse-dot {
   animation: mo-pulse 2.2s var(--mo-ease-out) infinite;
+  will-change: opacity, transform;
 }
 
 .window-btn svg {
@@ -415,6 +500,7 @@
   );
   transform: translateX(-100%);
   animation: mo-shimmer 1.7s var(--mo-ease-out) infinite;
+  will-change: transform;
 }
 
 /* ============================== Empty states ============================== */
@@ -457,10 +543,12 @@
   );
   transform: translateX(-100%);
   animation: mo-sweep 1.9s var(--mo-ease-out) infinite;
+  will-change: transform;
 }
 
+/* The dock itself animates in and out through framer-motion. */
 .progress-dock {
-  animation: mo-dialog-in var(--mo-base) var(--mo-ease-soft) both;
+  will-change: transform, opacity;
 }
 
 /* ============================== Launch button states ============================== */
@@ -475,18 +563,33 @@
   animation: mo-count-in var(--mo-base) var(--mo-ease-soft) both;
 }
 
-/* ============================== Palettes and popovers ============================== */
-.palette-backdrop {
-  animation: mo-fade-in var(--mo-fast) var(--mo-ease-out) both;
+/* ============================== Overlays ============================== */
+/* Modal, confirm, import and update dialogs get enter and exit from framer
+   in src/renderer/components/ui.tsx. Only the compositor hint is added here. */
+.modal-backdrop {
+  will-change: opacity;
+}
+
+.modal {
+  will-change: transform, opacity;
+}
+
+.palette-backdrop,
+.lightbox {
+  will-change: opacity;
 }
 
 .palette {
-  animation: mo-dialog-in var(--mo-base) var(--mo-ease-soft) both;
+  transform-origin: 50% 0%;
+  will-change: transform, opacity;
 }
 
-.menu-panel,
-.lightbox {
+.menu-panel {
   transform-origin: 50% 0%;
+}
+
+.lightbox-image {
+  will-change: transform, opacity;
 }
 
 .toast-stack > * {
@@ -501,6 +604,7 @@
 .no-anim *::after {
   animation: none !important;
   transition: none !important;
+  will-change: auto;
 }
 
 /* The OS setting must really stop everything, including the framer-motion
@@ -512,5 +616,6 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+    will-change: auto;
   }
 }
