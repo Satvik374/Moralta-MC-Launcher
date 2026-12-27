@@ -87,9 +87,9 @@ export default function Modpacks(): JSX.Element {
             <button
               className="btn"
               onClick={async () => {
-                const file = await api.app.chooseFile([{ name: 'Modpack', extensions: ['mrpack', 'zip'] }])
-                if (!file) return
                 try {
+                  const file = await api.app.chooseFile([{ name: 'Modpack', extensions: ['mrpack', 'zip'] }])
+                  if (!file) return
                   const instance = await api.modpacks.import(file)
                   toast(`${instance.name} imported`, 'success')
                   await refreshInstances()

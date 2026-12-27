@@ -195,7 +195,12 @@ export const useApp = create<AppState>((set, get) => ({
   cancelPendingLaunch: () => set({ pendingLaunch: null }),
 
   stopGame: async () => {
-    await api.launch.stop()
+    try {
+      await api.launch.stop()
+    } catch (error) {
+      get().toast((error as Error).message, 'error')
+      return
+    }
     // The kill is only a signal: the main process keeps the run marked as running
     // until the game process reports closed, and a launch in that gap is refused
     // with "A game is already running". Keep the running state until the exit is
