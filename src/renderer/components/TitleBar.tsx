@@ -39,7 +39,9 @@ export default function TitleBar(): JSX.Element {
   return (
     <header className="titlebar">
       <div className="titlebar-drag">
-        <span className="titlebar-title">{pageTitles[page] ?? 'Moralta'}</span>
+        <span className="titlebar-title" key={page}>
+          {pageTitles[page] ?? 'Moralta'}
+        </span>
         {launch.running && (
           <span className="status-pill live">
             <span className="pulse-dot" /> Game running

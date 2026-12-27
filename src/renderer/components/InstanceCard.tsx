@@ -110,7 +110,7 @@ export default function InstanceCard({
           </button>
         ) : (
           <button
-            className="btn btn-primary btn-block"
+            className={`btn btn-primary btn-block${launching ? ' is-launching' : ''}`}
             disabled={launching || launch.running}
             onClick={() => void startLaunch(instance.id)}
           >
