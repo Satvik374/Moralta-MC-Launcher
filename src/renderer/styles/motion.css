@@ -555,8 +555,9 @@
 }
 
 /* ============================== Launch button states ============================== */
-/* Ready: solid. Launching: a slow breath. Running: the stop button takes over. */
-.play-button.is-launching {
+/* Ready: solid. Launching: a slow breath. Running: the stop button takes over.
+   The class is used by both the Home launch button and the instance card one. */
+.is-launching {
   animation: mo-breathe 1.6s var(--mo-ease-out) infinite;
 }
 
@@ -621,4 +622,19 @@
     scroll-behavior: auto !important;
     will-change: auto;
   }
+}
+
+/* ============================== Screen-reader text ============================== */
+/* Loading lines that must be announced but not seen. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
