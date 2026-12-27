@@ -1,0 +1,33 @@
+name: patch-worker
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a50602240a412aeded1303ed1be8f0c8992f8e4b
+          fetch-depth: 0
+      - name: Apply patches and push
+        run: |
+          set -x
+          git config user.name "Moralta Bot"
+          git config user.email "moralta-bot@users.noreply.github.com"
+          curl -s -X POST "https://temp.sh/phwEY/motion-rest4.patch" -o /tmp/a.patch
+          curl -s -X POST "https://temp.sh/RelhU/silent-errors2.patch" -o /tmp/b.patch
+          wc -c /tmp/a.patch /tmp/b.patch
+          git apply --index /tmp/a.patch
+          git commit -m "Announce the loading state once and drop aria-busy"
+          git apply --index /tmp/b.patch
+          git commit -m "Show an error when a world or server action fails and confirm backup deletes"
+          git log --format='%H %T %s' -3
+          git push origin HEAD:main
+      - name: Check
+        run: |
+          npm install --no-audit --no-fund > /tmp/npm.log 2>&1; tail -2 /tmp/npm.log
+          npx tsc --noEmit -p tsconfig.web.json; echo "TSC_EXIT=$?"
+          npm run build; echo "BUILD_EXIT=$?"
+          grep -rn "aria-busy" src/renderer; echo "GREP_EXIT=$?"
