@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   Bot,
   Boxes,
@@ -193,8 +194,6 @@ export default function CommandPalette(): JSX.Element | null {
     active?.scrollIntoView({ block: 'nearest' })
   }, [cursor, matches.length])
 
-  if (!open) return null
-
   const run = (command: Command): void => {
     setOpen(false)
     try {
@@ -221,70 +220,88 @@ export default function CommandPalette(): JSX.Element | null {
     }
   }
 
+  // The fade and the small drop are transform and opacity only. AnimatePresence
+  // keeps the panel mounted for one short beat so closing is smooth too; the
+  // exiting layer stops taking the pointer at once.
   return createPortal(
-    <div
-      className="palette-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command palette"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) setOpen(false)
-      }}
-    >
-      <div className="palette" onKeyDown={onKeyDown}>
-        <div className="palette-search">
-          <Search size={16} aria-hidden />
-          <input
-            ref={input}
-            className="palette-input"
-            placeholder="Search pages, instances and commands…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            aria-label="Search commands"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="palette-results"
-            aria-activedescendant={matches[cursor] ? `palette-${matches[cursor].id}` : undefined}
-          />
-          <kbd className="palette-kbd">Esc</kbd>
-        </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="palette-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none' }}
+          transition={{ duration: 0.16, ease: [0.22, 0.61, 0.36, 1] }}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setOpen(false)
+          }}
+        >
+          <motion.div
+            className="palette"
+            onKeyDown={onKeyDown}
+            initial={{ opacity: 0, y: -8, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.99 }}
+            transition={{ duration: 0.22, ease: [0.22, 0.61, 0.36, 1] }}
+          >
+            <div className="palette-search">
+              <Search size={16} aria-hidden />
+              <input
+                ref={input}
+                className="palette-input"
+                placeholder="Search pages, instances and commands…"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                aria-label="Search commands"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="palette-results"
+                aria-activedescendant={matches[cursor] ? `palette-${matches[cursor].id}` : undefined}
+              />
+              <kbd className="palette-kbd">Esc</kbd>
+            </div>
 
-        <div className="palette-list" ref={list} id="palette-results" role="listbox" aria-label="Commands">
-          {matches.length === 0 ? (
-            <p className="palette-empty muted small">Nothing matches “{query}”.</p>
-          ) : (
-            matches.map((command, index) => (
-              <button
-                key={command.id}
-                id={`palette-${command.id}`}
-                type="button"
-                role="option"
-                aria-selected={index === cursor}
-                className={`palette-item${index === cursor ? ' active' : ''}`}
-                onMouseEnter={() => setCursor(index)}
-                onClick={() => run(command)}
-              >
-                <command.icon size={15} strokeWidth={1.8} aria-hidden />
-                <span className="palette-label truncate">{command.label}</span>
-                <span className="palette-hint">{command.hint}</span>
-              </button>
-            ))
-          )}
-        </div>
+            <div className="palette-list" ref={list} id="palette-results" role="listbox" aria-label="Commands">
+              {matches.length === 0 ? (
+                <p className="palette-empty muted small">Nothing matches “{query}”.</p>
+              ) : (
+                matches.map((command, index) => (
+                  <button
+                    key={command.id}
+                    id={`palette-${command.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={index === cursor}
+                    className={`palette-item${index === cursor ? ' active' : ''}`}
+                    onMouseEnter={() => setCursor(index)}
+                    onClick={() => run(command)}
+                  >
+                    <command.icon size={15} strokeWidth={1.8} aria-hidden />
+                    <span className="palette-label truncate">{command.label}</span>
+                    <span className="palette-hint">{command.hint}</span>
+                  </button>
+                ))
+              )}
+            </div>
 
-        <div className="palette-foot">
-          <span>
-            <kbd className="palette-kbd">↑</kbd> <kbd className="palette-kbd">↓</kbd> navigate
-          </span>
-          <span>
-            <kbd className="palette-kbd">Enter</kbd> run
-          </span>
-          <span>
-            <kbd className="palette-kbd">Ctrl</kbd> + <kbd className="palette-kbd">K</kbd> open anywhere
-          </span>
-        </div>
-      </div>
-    </div>,
+            <div className="palette-foot">
+              <span>
+                <kbd className="palette-kbd">↑</kbd> <kbd className="palette-kbd">↓</kbd> navigate
+              </span>
+              <span>
+                <kbd className="palette-kbd">Enter</kbd> run
+              </span>
+              <span>
+                <kbd className="palette-kbd">Ctrl</kbd> + <kbd className="palette-kbd">K</kbd> open anywhere
+              </span>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   )
 }

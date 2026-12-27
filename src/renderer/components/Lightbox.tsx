@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
 export function Lightbox({
@@ -27,68 +28,88 @@ export function Lightbox({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, index, total, onChange, onClose])
 
-  if (!open || index === null) return null
-  const current = Math.min(Math.max(index, 0), total - 1)
+  const current = index === null ? 0 : Math.min(Math.max(index, 0), Math.max(total - 1, 0))
 
+  // The backdrop fades and the picture eases up. Both are opacity and transform
+  // only, and AnimatePresence keeps the layer mounted for the short exit so it
+  // does not vanish in one frame. Escape and the backdrop press still close it.
   return createPortal(
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label="Project screenshots" onClick={onClose}>
-      <div className="lightbox-top">
-        <span className="lightbox-count">
-          {current + 1} / {total}
-        </span>
-        <button type="button" className="lightbox-btn" aria-label="Close viewer" onClick={onClose}>
-          <X size={18} />
-        </button>
-      </div>
+    <AnimatePresence>
+      {open && index !== null && (
+        <motion.div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Project screenshots"
+          onClick={onClose}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none' }}
+          transition={{ duration: 0.16, ease: [0.22, 0.61, 0.36, 1] }}
+        >
+          <div className="lightbox-top">
+            <span className="lightbox-count">
+              {current + 1} / {total}
+            </span>
+            <button type="button" className="lightbox-btn" aria-label="Close viewer" onClick={onClose}>
+              <X size={18} />
+            </button>
+          </div>
 
-      <img
-        className="lightbox-image"
-        src={images[current]}
-        alt=""
-        onClick={(event) => event.stopPropagation()}
-      />
+          <motion.img
+            className="lightbox-image"
+            src={images[current]}
+            alt=""
+            onClick={(event) => event.stopPropagation()}
+            initial={{ opacity: 0, scale: 0.985, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.99, y: 4 }}
+            transition={{ duration: 0.22, ease: [0.22, 0.61, 0.36, 1] }}
+          />
 
-      {total > 1 && (
-        <>
-          <button
-            type="button"
-            className="lightbox-btn lightbox-arrow left"
-            aria-label="Previous screenshot"
-            onClick={(event) => {
-              event.stopPropagation()
-              onChange((current - 1 + total) % total)
-            }}
-          >
-            <ChevronLeft size={22} />
-          </button>
-          <button
-            type="button"
-            className="lightbox-btn lightbox-arrow right"
-            aria-label="Next screenshot"
-            onClick={(event) => {
-              event.stopPropagation()
-              onChange((current + 1) % total)
-            }}
-          >
-            <ChevronRight size={22} />
-          </button>
-
-          <div className="lightbox-thumbs" onClick={(event) => event.stopPropagation()}>
-            {images.map((image, i) => (
+          {total > 1 && (
+            <>
               <button
                 type="button"
-                key={`${image}-${i}`}
-                className={`lightbox-thumb${i === current ? ' is-active' : ''}`}
-                aria-label={`Screenshot ${i + 1}`}
-                onClick={() => onChange(i)}
+                className="lightbox-btn lightbox-arrow left"
+                aria-label="Previous screenshot"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onChange((current - 1 + total) % total)
+                }}
               >
-                <img src={image} alt="" />
+                <ChevronLeft size={22} />
               </button>
-            ))}
-          </div>
-        </>
+              <button
+                type="button"
+                className="lightbox-btn lightbox-arrow right"
+                aria-label="Next screenshot"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onChange((current + 1) % total)
+                }}
+              >
+                <ChevronRight size={22} />
+              </button>
+
+              <div className="lightbox-thumbs" onClick={(event) => event.stopPropagation()}>
+                {images.map((image, i) => (
+                  <button
+                    type="button"
+                    key={`${image}-${i}`}
+                    className={`lightbox-thumb${i === current ? ' is-active' : ''}`}
+                    aria-label={`Screenshot ${i + 1}`}
+                    onClick={() => onChange(i)}
+                  >
+                    <img src={image} alt="" />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </motion.div>
       )}
-    </div>,
+    </AnimatePresence>,
     document.body
   )
 }
