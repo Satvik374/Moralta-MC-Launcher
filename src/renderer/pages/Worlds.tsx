@@ -19,6 +19,7 @@ export default function Worlds(): JSX.Element {
   const [toDelete, setToDelete] = useState<WorldInfo | null>(null)
   const [toRename, setToRename] = useState<WorldInfo | null>(null)
   const [toRestore, setToRestore] = useState<BackupInfo | null>(null)
+  const [toDeleteBackup, setToDeleteBackup] = useState<BackupInfo | null>(null)
 
   const instance = instances.find((i) => i.id === activeInstanceId)
 
@@ -125,10 +126,14 @@ export default function Worlds(): JSX.Element {
             <button
               className="btn"
               onClick={async () => {
-                const imported = await api.worlds.import(instance.id)
-                if (imported) {
-                  toast('World imported', 'success')
-                  await load()
+                try {
+                  const imported = await api.worlds.import(instance.id)
+                  if (imported) {
+                    toast('World imported', 'success')
+                    await load()
+                  }
+                } catch (error) {
+                  toast((error as Error).message, 'error')
                 }
               }}
             >
@@ -213,14 +218,26 @@ export default function Worlds(): JSX.Element {
                             </button>
                             <button
                               onClick={async () => {
-                                await api.worlds.duplicate(instance.id, world.folder)
-                                toast('World duplicated', 'success')
-                                await load()
+                                try {
+                                  await api.worlds.duplicate(instance.id, world.folder)
+                                  toast('World duplicated', 'success')
+                                  await load()
+                                } catch (error) {
+                                  toast((error as Error).message, 'error')
+                                }
                               }}
                             >
                               <Copy size={14} /> Duplicate
                             </button>
-                            <button onClick={() => void api.worlds.export(instance.id, world.folder)}>
+                            <button
+                              onClick={async () => {
+                                try {
+                                  await api.worlds.export(instance.id, world.folder)
+                                } catch (error) {
+                                  toast((error as Error).message, 'error')
+                                }
+                              }}
+                            >
                               <Download size={14} /> Export
                             </button>
                           </div>
@@ -241,10 +258,8 @@ export default function Worlds(): JSX.Element {
                             <button
                               className="btn btn-sm btn-ghost"
                               title="Delete this backup"
-                              onClick={async () => {
-                                await api.worlds.deleteBackup(backup.id)
-                                await load()
-                              }}
+                              aria-label={`Delete backup from ${new Date(backup.createdAt).toLocaleString()}`}
+                              onClick={() => setToDeleteBackup(backup)}
                             >
                               <Trash2 size={13} /> Delete
                             </button>
@@ -289,6 +304,24 @@ export default function Worlds(): JSX.Element {
           try {
             await api.worlds.restore(instance.id, toRestore.id)
             toast('World restored', 'success')
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(toDeleteBackup)}
+        title="Delete this backup?"
+        text={`The backup from ${toDeleteBackup ? new Date(toDeleteBackup.createdAt).toLocaleString() : 'this date'} will be permanently removed. This cannot be undone.`}
+        confirmLabel="Delete backup"
+        danger
+        onClose={() => setToDeleteBackup(null)}
+        onConfirm={async () => {
+          if (!toDeleteBackup) return
+          try {
+            await api.worlds.deleteBackup(toDeleteBackup.id)
+            toast('Backup deleted', 'success')
             await load()
           } catch (error) {
             toast((error as Error).message, 'error')

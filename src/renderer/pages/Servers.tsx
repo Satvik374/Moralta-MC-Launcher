@@ -74,6 +74,8 @@ export default function Servers(): JSX.Element {
         }
       }
       toast('Server list refreshed', 'success')
+    } catch (error) {
+      toast((error as Error).message, 'error')
     } finally {
       setPinging(false)
     }
@@ -108,6 +110,8 @@ export default function Servers(): JSX.Element {
                 const found = await api.servers.lan()
                 setLan(found)
                 toast(found.length ? `${found.length} LAN world(s) found` : 'No LAN worlds found', found.length ? 'success' : 'info')
+              } catch (error) {
+                toast((error as Error).message, 'error')
               } finally {
                 setLanScanning(false)
               }
@@ -138,14 +142,18 @@ export default function Servers(): JSX.Element {
                 <button
                   className="btn btn-sm"
                   onClick={async () => {
-                    await api.servers.add({
-                      name: entry.motd || 'LAN world',
-                      ip: entry.address,
-                      addedAt: Date.now(),
-                      source: 'lan'
-                    })
-                    toast('LAN world saved', 'success')
-                    await load()
+                    try {
+                      await api.servers.add({
+                        name: entry.motd || 'LAN world',
+                        ip: entry.address,
+                        addedAt: Date.now(),
+                        source: 'lan'
+                      })
+                      toast('LAN world saved', 'success')
+                      await load()
+                    } catch (error) {
+                      toast((error as Error).message, 'error')
+                    }
                   }}
                 >
                   Save
@@ -277,8 +285,12 @@ export default function Servers(): JSX.Element {
                     className="icon-btn"
                     title={server.favorite ? 'Remove favourite' : 'Mark favourite'}
                     onClick={async () => {
-                      await api.servers.update(server.id, { favorite: !server.favorite })
-                      await load()
+                      try {
+                        await api.servers.update(server.id, { favorite: !server.favorite })
+                        await load()
+                      } catch (error) {
+                        toast((error as Error).message, 'error')
+                      }
                     }}
                   >
                     <Star size={15} fill={server.favorite ? 'currentColor' : 'none'} />
@@ -288,11 +300,15 @@ export default function Servers(): JSX.Element {
                     disabled={!instance || launch.running}
                     onClick={async () => {
                       if (!instance) return
-                      await api.servers.update(server.id, {
-                        lastJoined: Date.now(),
-                        joinCount: (server.joinCount ?? 0) + 1
-                      })
-                      await startLaunch(instance.id, server.ip)
+                      try {
+                        await api.servers.update(server.id, {
+                          lastJoined: Date.now(),
+                          joinCount: (server.joinCount ?? 0) + 1
+                        })
+                        await startLaunch(instance.id, server.ip)
+                      } catch (error) {
+                        toast((error as Error).message, 'error')
+                      }
                     }}
                   >
                     <Play size={12} fill="currentColor" /> Join
@@ -312,8 +328,12 @@ export default function Servers(): JSX.Element {
                       </button>
                       <button
                         onClick={async () => {
-                          await navigator.clipboard.writeText(server.ip)
-                          toast('Address copied', 'success')
+                          try {
+                            await navigator.clipboard.writeText(server.ip)
+                            toast('Address copied', 'success')
+                          } catch (error) {
+                            toast(`Could not copy: ${(error as Error).message}`, 'error')
+                          }
                         }}
                       >
                         <Copy size={14} /> Copy address
@@ -367,13 +387,17 @@ export default function Servers(): JSX.Element {
             className="btn"
             onClick={async () => {
               if (!form.ip) return
-              const ping = await api.servers.ping(form.ip)
-              toast(
-                ping.online
-                  ? `Online · ${ping.players?.online ?? 0}/${ping.players?.max ?? 0} players · ${ping.latency} ms`
-                  : `Offline: ${ping.error ?? 'no response'}`,
-                ping.online ? 'success' : 'error'
-              )
+              try {
+                const ping = await api.servers.ping(form.ip)
+                toast(
+                  ping.online
+                    ? `Online · ${ping.players?.online ?? 0}/${ping.players?.max ?? 0} players · ${ping.latency} ms`
+                    : `Offline: ${ping.error ?? 'no response'}`,
+                  ping.online ? 'success' : 'error'
+                )
+              } catch (error) {
+                toast((error as Error).message, 'error')
+              }
             }}
           >
             Test connection
@@ -394,9 +418,13 @@ export default function Servers(): JSX.Element {
               className="btn btn-primary"
               onClick={async () => {
                 if (!editing) return
-                await api.servers.update(editing.id, { notes })
-                setEditing(null)
-                await load()
+                try {
+                  await api.servers.update(editing.id, { notes })
+                  setEditing(null)
+                  await load()
+                } catch (error) {
+                  toast((error as Error).message, 'error')
+                }
               }}
             >
               Save notes
@@ -418,9 +446,13 @@ export default function Servers(): JSX.Element {
         onClose={() => setToRemove(null)}
         onConfirm={async () => {
           if (!toRemove) return
-          await api.servers.remove(toRemove.id)
-          toast('Server removed', 'success')
-          await load()
+          try {
+            await api.servers.remove(toRemove.id)
+            toast('Server removed', 'success')
+            await load()
+          } catch (error) {
+            toast((error as Error).message, 'error')
+          }
         }}
       />
     </div>
