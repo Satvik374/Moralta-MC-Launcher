@@ -13,6 +13,7 @@ export default function Toasts(): JSX.Element {
           <motion.div
             key={toast.id}
             className={`toast ${toast.kind}`}
+            layout
             initial={{ opacity: 0, x: 40, scale: 0.96 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 30, scale: 0.96 }}
