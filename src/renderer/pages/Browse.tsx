@@ -253,11 +253,11 @@ export default function Browse(): JSX.Element {
           <p className="muted">{error}</p>
         </div>
       ) : loading && hits.length === 0 ? (
-        <div className="col gap-12">
-          <div className="row gap-8 muted small">
-            <Spinner size={15} /> Searching {settings?.curseforgeEnabled && settings.curseforgeKey.trim() ? 'marketplaces' : 'Modrinth'}…
-          </div>
-          <SkeletonCards count={8} />
+        <div className="col gap-12" role="status" aria-live="polite">
+          <span className="muted small">
+            Searching {settings?.curseforgeEnabled && settings.curseforgeKey.trim() ? 'marketplaces' : 'Modrinth'}…
+          </span>
+          <SkeletonCards count={4} />
         </div>
       ) : hits.length === 0 ? (
         <div className="empty">
