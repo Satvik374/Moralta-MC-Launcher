@@ -140,8 +140,16 @@ export default function Worlds(): JSX.Element {
           </div>
 
           {loading ? (
-            <div className="row gap-8 muted" style={{ padding: 32, justifyContent: 'center' }}>
-              <Spinner /> Reading world metadata…
+            <div className="col gap-12" aria-label="Reading world metadata" aria-busy="true">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div className="card list-row" key={index}>
+                  <div className="skeleton skeleton-icon" style={{ width: 62, height: 62 }} />
+                  <div className="col gap-8 grow">
+                    <div className="skeleton skeleton-line w-45" />
+                    <div className="skeleton skeleton-line w-70" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : worlds.length === 0 ? (
             <EmptyState
