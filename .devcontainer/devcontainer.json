@@ -1,0 +1,5 @@
+{
+  "name": "moralta-eol",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "postCreateCommand": "bash .devcontainer/normalise-css-eol.sh"
+}
