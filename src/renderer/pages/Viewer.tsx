@@ -286,16 +286,25 @@ export default function Viewer(): JSX.Element {
                   </span>
                 </div>
               </>
+            ) : status.state === 'connecting' ? (
+              <div className="viewer-empty" role="status" aria-live="polite">
+                <div
+                  className="skeleton"
+                  style={{ width: '100%', minHeight: 300, borderRadius: 12 }}
+                  aria-hidden="true"
+                />
+                <h3>Joining the server…</h3>
+                <p className="muted small">Waiting for spawn. The viewer opens as soon as the bot is in a world.</p>
+              </div>
             ) : (
               <div className="viewer-empty">
                 <div className="viewer-empty-icon">
-                  {status.state === 'connecting' ? <Spinner size={26} /> : <BotIcon size={30} strokeWidth={1.6} />}
+                  <BotIcon size={30} strokeWidth={1.6} />
                 </div>
-                <h3>{status.state === 'connecting' ? 'Joining the server…' : 'No bot connected'}</h3>
+                <h3>No bot connected</h3>
                 <p className="muted small">
-                  {status.state === 'connecting'
-                    ? 'Waiting for spawn. The viewer opens as soon as the bot is in a world.'
-                    : 'Point the form at a server the bot can join. Once it spawns, the world renders here with its position and inventory state alongside.'}
+                  Point the form at a server the bot can join. Once it spawns, the world renders here with its position and
+                  inventory state alongside.
                 </p>
               </div>
             )}
