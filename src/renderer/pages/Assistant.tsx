@@ -3,7 +3,7 @@ import { Bot, ImagePlus, Plus, Send, Sparkles, Trash2, UserRound, Wrench, X } fr
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
 import { Markdown } from '@/components/Markdown'
-import { SectionHeader, Spinner } from '@/components/ui'
+import { SectionHeader } from '@/components/ui'
 import { MAX_ATTACHMENTS, fileToAttachment, type AttachedImage } from '@/lib/images'
 import type { AiAction, AiChat, AiChatMessage, AiChatSummary } from '@shared/types'
 
@@ -375,7 +375,7 @@ export default function Assistant(): JSX.Element {
             {busy && (
               <div className="msg assistant">
                 <div className="row gap-8">
-                  <Spinner size={14} /> Thinking…
+                  <span className="ping-dot checking" aria-hidden="true" /> Thinking…
                 </div>
               </div>
             )}
