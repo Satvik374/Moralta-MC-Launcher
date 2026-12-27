@@ -255,8 +255,9 @@ export default function Diagnostics(): JSX.Element {
                     </div>
                   </div>
                   {logLoading ? (
-                    <div className="row gap-8 muted small crash-log-loading">
-                      <Spinner size={15} /> Reading the selected log…
+                    <div className="col gap-8 crash-log-loading" role="status" aria-live="polite">
+                      <span className="muted small">Reading the selected log…</span>
+                      <div className="skeleton" style={{ height: 190, borderRadius: 10 }} aria-hidden="true" />
                     </div>
                   ) : (
                     <pre className="log-viewer crash-log">{logContent || 'This report has no saved log excerpt.'}</pre>

@@ -166,8 +166,20 @@ export default function ImportLaunchers(): JSX.Element {
       ) : (
         <div className="col gap-16">
           {scanning ? (
-            <div className="row gap-8 muted small">
-              <Spinner size={15} /> Scanning this PC for other launchers…
+            <div className="col gap-8" role="status" aria-live="polite">
+              <span className="muted small">Scanning this PC for other launchers…</span>
+              <div className="list import-list" aria-hidden="true">
+                {[0, 1, 2].map((index) => (
+                  <div className="import-row" key={index}>
+                    <span className="skeleton" style={{ display: 'block', width: 14, height: 14, borderRadius: 4 }} />
+                    <span className="import-row-main">
+                      <span className="skeleton skeleton-line w-45" style={{ display: 'block' }} />
+                      <span className="skeleton skeleton-line w-70" style={{ display: 'block' }} />
+                    </span>
+                    <span className="skeleton skeleton-line" style={{ display: 'block', width: 72 }} />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : launchers.length === 0 ? (
             <div className="import-empty">
