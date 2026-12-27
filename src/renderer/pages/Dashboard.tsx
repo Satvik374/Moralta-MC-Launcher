@@ -102,7 +102,7 @@ export default function Dashboard(): JSX.Element {
                 </button>
               ) : (
                 <button
-                  className="play-button"
+                  className={`play-button${launching ? ' is-launching' : ''}`}
                   disabled={launching || launch.running}
                   onClick={() => void startLaunch(instance.id)}
                 >
@@ -155,22 +155,38 @@ export default function Dashboard(): JSX.Element {
       <div className="stats-grid home-stats mt-20">
         <div className="stat home-stat">
           <div className="stat-label">Instances</div>
-          <div className="stat-value">{instances.length}</div>
+          <div className="stat-value">
+            <span className="stat-pop" key={instances.length}>
+              {instances.length}
+            </span>
+          </div>
           <div className="stat-note">{instances.filter((i) => i.installed).length} ready to play</div>
         </div>
         <div className="stat home-stat">
           <div className="stat-label">Total playtime</div>
-          <div className="stat-value">{playtime(totalPlaytime)}</div>
+          <div className="stat-value">
+            <span className="stat-pop" key={totalPlaytime}>
+              {playtime(totalPlaytime)}
+            </span>
+          </div>
           <div className="stat-note">Across all instances</div>
         </div>
         <div className="stat home-stat">
           <div className="stat-label">Accounts</div>
-          <div className="stat-value">{accounts.length}</div>
+          <div className="stat-value">
+            <span className="stat-pop" key={accounts.length}>
+              {accounts.length}
+            </span>
+          </div>
           <div className="stat-note">{accounts.find((a) => a.active)?.name ?? 'None active'}</div>
         </div>
         <div className="stat home-stat">
           <div className="stat-label">System memory</div>
-          <div className="stat-value">{Math.round((system?.totalRamMb ?? 0) / 1024)} GB</div>
+          <div className="stat-value">
+            <span className="stat-pop" key={Math.round((system?.totalRamMb ?? 0) / 1024)}>
+              {Math.round((system?.totalRamMb ?? 0) / 1024)} GB
+            </span>
+          </div>
           <div className="stat-note">{system?.gpu ?? 'Detecting GPU…'}</div>
         </div>
       </div>
