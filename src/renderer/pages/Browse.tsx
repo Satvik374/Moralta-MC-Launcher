@@ -258,6 +258,7 @@ export default function Browse(): JSX.Element {
             Searching {settings?.curseforgeEnabled && settings.curseforgeKey.trim() ? 'marketplaces' : 'Modrinth'}…
           </span>
           <SkeletonCards count={4} />
+          <span className="sr-only">Loading results</span>
         </div>
       ) : hits.length === 0 ? (
         <div className="empty">
