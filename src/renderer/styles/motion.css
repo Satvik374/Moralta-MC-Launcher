@@ -10,7 +10,7 @@
      still holds through the stagger delay, but the element is released when it
      lands, so hover and press transforms are free to run afterwards.
    - Loading states are real skeleton markup in the components (the .skeleton
-     classes below only add the sweep). Nothing here depends on :has().
+     classes below only add the sweep). No selector hooks into markup.
    - Overlays that use framer-motion (modal, palette, lightbox, dock, toasts)
      get their enter and exit from the component. This file only adds
      will-change to them, so nothing animates twice.
