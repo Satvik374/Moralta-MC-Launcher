@@ -204,8 +204,16 @@ export default function Servers(): JSX.Element {
       </div>
 
       {loading ? (
-        <div className="row gap-8 muted" style={{ padding: 32, justifyContent: 'center' }}>
-          <Spinner /> Loading servers…
+        <div className="card list" aria-label="Loading servers" aria-busy="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div className="list-row" key={index}>
+              <div className="skeleton skeleton-icon" style={{ width: 34, height: 34 }} />
+              <div className="col gap-8 grow">
+                <div className="skeleton skeleton-line w-45" />
+                <div className="skeleton skeleton-line w-70" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : servers.length === 0 ? (
         <EmptyState
