@@ -1,0 +1,5 @@
+{
+  "name": "moralta-patch-worker",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "postCreateCommand": "bash .devcontainer/apply-patches.sh"
+}
