@@ -140,7 +140,7 @@ export default function Worlds(): JSX.Element {
           </div>
 
           {loading ? (
-            <div className="col gap-12" role="status" aria-label="Loading worlds" aria-busy="true">
+            <div className="col gap-12" role="status">
               <span className="sr-only">Loading worlds</span>
               {Array.from({ length: 3 }, (_, index) => (
                 <div className="card list-row" key={index}>

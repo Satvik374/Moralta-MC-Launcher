@@ -408,7 +408,7 @@ export function PromptDialog({
 
 export function SkeletonCards({ count = 8, className = 'card-grid' }: { count?: number; className?: string }): JSX.Element {
   return (
-    <div className={`skeleton-grid ${className}`} role="status" aria-label="Loading content" aria-busy="true">
+    <div className={`skeleton-grid ${className}`} role="status">
       <span className="sr-only">Loading content</span>
       {Array.from({ length: count }, (_, index) => (
         <div className="card skeleton-card" key={index}>

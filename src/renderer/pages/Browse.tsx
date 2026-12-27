@@ -253,12 +253,11 @@ export default function Browse(): JSX.Element {
           <p className="muted">{error}</p>
         </div>
       ) : loading && hits.length === 0 ? (
-        <div className="col gap-12" role="status" aria-live="polite">
+        <div className="col gap-12">
           <span className="muted small">
             Searching {settings?.curseforgeEnabled && settings.curseforgeKey.trim() ? 'marketplaces' : 'Modrinth'}…
           </span>
           <SkeletonCards count={4} />
-          <span className="sr-only">Loading results</span>
         </div>
       ) : hits.length === 0 ? (
         <div className="empty">

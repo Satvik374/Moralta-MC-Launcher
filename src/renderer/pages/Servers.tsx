@@ -204,7 +204,7 @@ export default function Servers(): JSX.Element {
       </div>
 
       {loading ? (
-        <div className="card list" role="status" aria-label="Loading servers" aria-busy="true">
+        <div className="card list" role="status">
           <span className="sr-only">Loading servers</span>
           {Array.from({ length: 4 }, (_, index) => (
             <div className="list-row" key={index}>
