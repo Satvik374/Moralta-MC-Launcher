@@ -1,5 +1,7 @@
 name: patch-worker
 on:
+  push:
+    branches: [temp-patch-worker]
   workflow_dispatch:
 permissions:
   contents: write
