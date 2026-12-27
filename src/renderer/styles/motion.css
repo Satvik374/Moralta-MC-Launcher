@@ -6,8 +6,9 @@
    Ground rules used here:
    - Only transform, opacity and filter move. No width, height, top or left.
    - Nothing is longer than ~400ms. Motion has to make the app feel faster.
-   - Every animation ends on `transform: none`, so no element keeps a
-     transform after it lands (a stuck transform would trap fixed children).
+   - Entrance animations use fill mode `backwards`, not `both`: the from state
+     still holds through the stagger delay, but the element is released when it
+     lands, so hover and press transforms are free to run afterwards.
    - Overlays that use framer-motion (modal, palette, lightbox, dock, toasts)
      get their enter and exit from the component. This file only adds
      will-change to them, so nothing animates twice.
@@ -147,7 +148,7 @@
 /* The whole view fades and rises a few pixels. There is no leaving state, so
    nothing is left on screen (or over it) to swallow clicks mid-switch. */
 .page {
-  animation: mo-page-in var(--mo-slow) var(--mo-ease-out) both;
+  animation: mo-page-in var(--mo-slow) var(--mo-ease-out) backwards;
 }
 
 /* ============================== List and card stagger ============================== */
@@ -162,7 +163,7 @@
 .server-list > .server-row,
 .world-card,
 .list .list-row {
-  animation: mo-item-in var(--mo-base) var(--mo-ease-out) both;
+  animation: mo-item-in var(--mo-base) var(--mo-ease-out) backwards;
 }
 
 .instance-grid > *:nth-child(1),
@@ -287,7 +288,7 @@
 /* The settings nav and its rows arrive the same way the other lists do. */
 .settings-layout > *,
 .settings-nav button {
-  animation: mo-item-in var(--mo-base) var(--mo-ease-out) both;
+  animation: mo-item-in var(--mo-base) var(--mo-ease-out) backwards;
 }
 
 .settings-layout > *:nth-child(2) {
@@ -311,7 +312,7 @@
 }
 
 .setting-row {
-  animation: mo-item-in var(--mo-base) var(--mo-ease-out) both;
+  animation: mo-item-in var(--mo-base) var(--mo-ease-out) backwards;
 }
 
 .setting-row:nth-child(2) {
@@ -446,7 +447,7 @@
   border-radius: 2px;
   background: var(--accent);
   transform-origin: 50% 50%;
-  animation: mo-indicator var(--mo-base) var(--mo-ease-soft) both;
+  animation: mo-indicator var(--mo-base) var(--mo-ease-soft) backwards;
   will-change: transform;
 }
 
@@ -461,11 +462,11 @@
 }
 
 .titlebar-title {
-  animation: mo-fade-in var(--mo-base) var(--mo-ease-out) both;
+  animation: mo-fade-in var(--mo-base) var(--mo-ease-out) backwards;
 }
 
 .status-pill.live {
-  animation: mo-fade-in var(--mo-base) var(--mo-ease-out) both;
+  animation: mo-fade-in var(--mo-base) var(--mo-ease-out) backwards;
 }
 
 .status-pill.live .pulse-dot {
@@ -505,7 +506,7 @@
 
 /* ============================== Empty states ============================== */
 .empty > * {
-  animation: mo-item-in var(--mo-base) var(--mo-ease-out) both;
+  animation: mo-item-in var(--mo-base) var(--mo-ease-out) backwards;
 }
 
 .empty > *:nth-child(2) {
@@ -521,7 +522,7 @@
 }
 
 .empty-icon {
-  animation: mo-item-in var(--mo-slow) var(--mo-ease-soft) both;
+  animation: mo-item-in var(--mo-slow) var(--mo-ease-soft) backwards;
 }
 
 /* ============================== Progress ============================== */
@@ -560,7 +561,7 @@
 /* ============================== Count changes ============================== */
 .stat-pop {
   display: inline-block;
-  animation: mo-count-in var(--mo-base) var(--mo-ease-soft) both;
+  animation: mo-count-in var(--mo-base) var(--mo-ease-soft) backwards;
 }
 
 /* ============================== Overlays ============================== */
