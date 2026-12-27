@@ -9,6 +9,8 @@
    - Entrance animations use fill mode `backwards`, not `both`: the from state
      still holds through the stagger delay, but the element is released when it
      lands, so hover and press transforms are free to run afterwards.
+   - Loading states are real skeleton markup in the components (the .skeleton
+     classes below only add the sweep). Nothing here depends on :has().
    - Overlays that use framer-motion (modal, palette, lightbox, dock, toasts)
      get their enter and exit from the component. This file only adds
      will-change to them, so nothing animates twice.
@@ -595,53 +597,6 @@
 
 .toast-stack > * {
   will-change: transform, opacity;
-}
-
-/* ============================== Section loaders ============================== */
-/* Rows and panels whose only job was a spinning ring now read as a calm
-   skeleton bar next to the label that was already there. No markup changes:
-   :has() matches a spinner that is a direct child of a row, so button
-   spinners are left alone. Without :has() support the rule is ignored and
-   the old spinner stays, so nothing can break. */
-.row:has(> .spinner) {
-  position: relative;
-}
-
-.row:has(> .spinner) > .spinner {
-  display: none;
-}
-
-.row:has(> .spinner)::after {
-  content: '';
-  flex: 1 1 120px;
-  min-width: 56px;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--panel-strong);
-  animation: mo-breathe 1.8s var(--mo-ease-soft) infinite;
-  will-change: opacity;
-}
-
-/* The crash log reader is a panel, so its block is as tall as a short log. */
-.crash-log-loading.row:has(> .spinner) {
-  flex-wrap: wrap;
-}
-
-.crash-log-loading.row:has(> .spinner)::after {
-  flex: 1 1 100%;
-  height: 64px;
-  margin-top: 4px;
-  border-radius: 8px;
-}
-
-/* A connecting or thinking state keeps its short line of text and pulses. */
-.viewer-empty-icon:has(> .spinner) {
-  animation: mo-breathe 1.8s var(--mo-ease-soft) infinite;
-  will-change: opacity;
-}
-
-.viewer-empty-icon:has(> .spinner) > .spinner {
-  display: none;
 }
 
 /* ============================== Off switches ============================== */
