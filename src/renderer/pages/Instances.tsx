@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Boxes, FolderOpen, Plus, RefreshCw, Search, Star } from 'lucide-react'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/api'
-import InstanceCard from '@/components/InstanceCard'
+import InstanceTile from '@/components/InstanceTile'
 import { EmptyState, Field, Modal, SectionHeader, Segmented, Spinner } from '@/components/ui'
 import { loaderLabel } from '@/lib/format'
 import type { Instance, LoaderKind, McVersion } from '@shared/types'
@@ -213,7 +213,7 @@ export default function Instances(): JSX.Element {
         visible.length ? (
           <div className="instance-grid">
             {visible.map((instance) => (
-              <InstanceCard key={instance.id} instance={instance} onOpen={(i) => navigate('instance', i.id)} />
+              <InstanceTile key={instance.id} instance={instance} onOpen={(i) => navigate('instance', i.id)} />
             ))}
           </div>
         ) : (
