@@ -27,7 +27,7 @@ const sections = [
   { id: 'about', label: 'About', icon: Info }
 ] as const
 
-const accents = ['#e08a44', '#b9622a', '#93b98c', '#6f8f8a', '#d8a54a', '#d9776a', '#8f9bb3', '#c9c0ae']
+const accents = ['#7AA2F7', '#e08a44', '#b9622a', '#93b98c', '#6f8f8a', '#d8a54a', '#d9776a', '#8f9bb3', '#c9c0ae']
 
 export default function Settings(): JSX.Element {
   const settings = useApp((s) => s.settings)
