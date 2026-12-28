@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useApp } from './store/app'
 import type { PageName } from './store/app'
-import Sidebar from './components/Sidebar'
-import TitleBar from './components/TitleBar'
+import { Rail, TopBar } from './components/Shell'
+import LaunchDock from './components/LaunchDock'
 import Toasts from './components/Toasts'
 import Splash from './components/Splash'
 import ProgressDock from './components/ProgressDock'
@@ -12,7 +12,7 @@ import ImportLaunchers from './components/ImportLaunchers'
 import CommandPalette from './components/CommandPalette'
 import UpdateDialog from './components/UpdateDialog'
 import ErrorBoundary from './components/ErrorBoundary'
-import Dashboard from './pages/Dashboard'
+import Home from './pages/Home'
 import Instances from './pages/Instances'
 import InstanceDetail from './pages/InstanceDetail'
 import Browse from './pages/Browse'
@@ -44,7 +44,7 @@ function Background({ mode }: { mode: string }): JSX.Element {
 }
 
 const pageComponents: Record<PageName, () => JSX.Element> = {
-  home: Dashboard,
+  home: Home,
   instances: Instances,
   instance: InstanceDetail,
   browse: Browse,
@@ -154,21 +154,22 @@ export default function App(): JSX.Element {
     return <Splash exiting={booted && introDone} />
   }
 
-  const Page = pageComponents[page] ?? Dashboard
+  const Page = pageComponents[page] ?? Home
 
   return (
     <>
       <Background mode={settings.background} />
-      <div className="app">
-        <Sidebar />
-        <div className="main">
-          <TitleBar />
-          <main className="content" key={`${page}-${routeId ?? ''}`}>
+      <div className="app hz-app">
+        <Rail />
+        <div className="main hz-main">
+          <TopBar />
+          <main className="content hz-content" key={`${page}-${routeId ?? ''}`}>
             <ErrorBoundary key={`${page}-${routeId ?? ''}`}>
               <Page />
             </ErrorBoundary>
           </main>
         </div>
+        <LaunchDock />
       </div>
       <ProgressDock />
       <ErrorBoundary variant="overlay" key={`offline-${page}`}>

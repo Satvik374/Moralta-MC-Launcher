@@ -1,0 +1,315 @@
+/* Instance tile styles. Nova, launcher UI pass.
+ * Every selector starts with .mcg-tile, so nothing here can reach another
+ * part of the app and global.css does not need to change.
+ * Colours come from the app's own variables, with a fallback for each.
+ */
+
+.mcg-tile {
+  --tile-radius: var(--radius-lg, 16px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: var(--tile-radius);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  outline: none;
+}
+
+.mcg-tile:hover,
+.mcg-tile:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.mcg-tile:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent), 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.mcg-tile.is-running {
+  border-color: var(--green);
+}
+
+/* --- the cover picture ------------------------------------------------ */
+
+.mcg-tile__art {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  overflow: hidden;
+  background: #101014;
+}
+
+.mcg-tile__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 300ms ease;
+}
+
+.mcg-tile:hover .mcg-tile__img,
+.mcg-tile:focus-visible .mcg-tile__img {
+  transform: scale(1.04);
+}
+
+.mcg-tile__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.22), transparent 55%);
+}
+
+.mcg-tile__initials {
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+  user-select: none;
+}
+
+/* The shade keeps the buttons readable over a bright picture. */
+.mcg-tile__shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(8, 8, 12, 0.55) 0%,
+    rgba(8, 8, 12, 0) 38%,
+    rgba(8, 8, 12, 0) 55%,
+    rgba(8, 8, 12, 0.62) 100%
+  );
+}
+
+.mcg-tile__top {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.mcg-tile__chip {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.mcg-tile__star {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(8, 8, 12, 0.6);
+  color: #ffd166;
+}
+
+/* --- actions: hidden until hover or focus ----------------------------- */
+
+.mcg-tile__actions {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.mcg-tile:hover .mcg-tile__actions,
+.mcg-tile:focus-visible .mcg-tile__actions,
+.mcg-tile:focus-within .mcg-tile__actions,
+.mcg-tile.is-running .mcg-tile__actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* On a touch screen there is no hover, so the button is always there. */
+@media (hover: none) {
+  .mcg-tile__actions {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mcg-tile__play {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.mcg-tile.is-running .mcg-tile__play {
+  background: var(--red);
+  color: #fff;
+}
+
+.mcg-tile__play:hover {
+  filter: brightness(1.08);
+}
+
+.mcg-tile__play:active {
+  transform: scale(0.97);
+}
+
+.mcg-tile__play:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.mcg-tile__play:focus-visible,
+.mcg-tile__more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.mcg-tile__more {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(8, 8, 12, 0.65);
+  color: #fff;
+  cursor: pointer;
+}
+
+.mcg-tile__more:hover {
+  background: rgba(8, 8, 12, 0.85);
+}
+
+.mcg-tile__menu {
+  position: absolute;
+  right: 8px;
+  bottom: 48px;
+  min-width: 140px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--panel-strong);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  z-index: 3;
+}
+
+.mcg-tile__menu button {
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mcg-tile__menu button:hover,
+.mcg-tile__menu button:focus-visible {
+  background: var(--panel-hover);
+  outline: none;
+}
+
+/* --- text block under the picture ------------------------------------- */
+
+.mcg-tile__body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mcg-tile__name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mcg-tile__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mcg-tile__dot {
+  opacity: 0.6;
+}
+
+.mcg-tile__played {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mcg-tile__status {
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mcg-tile__status.is-live {
+  color: var(--green);
+}
+
+.mcg-tile__status.is-missing {
+  color: var(--amber);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcg-tile,
+  .mcg-tile__img,
+  .mcg-tile__actions,
+  .mcg-tile__play {
+    transition: none;
+  }
+  .mcg-tile:hover,
+  .mcg-tile:focus-visible {
+    transform: none;
+  }
+  .mcg-tile:hover .mcg-tile__img,
+  .mcg-tile:focus-visible .mcg-tile__img {
+    transform: none;
+  }
+}

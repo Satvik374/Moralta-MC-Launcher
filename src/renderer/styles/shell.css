@@ -1,0 +1,680 @@
+/* Moralta shell + home, Horizon / SKLauncher 4 direction.
+   Everything is prefixed hz- so it never fights the existing global.css.
+   Colours come from the tokens already in global.css (--bg, --panel, --text,
+   --muted, --accent, --accent-ink), so themes and the accent picker keep working. */
+
+:root {
+  --hz-rail: 76px;
+  --hz-bar: 52px;
+  --hz-gap: 16px;
+  --hz-radius: 16px;
+  --hz-radius-sm: 10px;
+  --hz-line: color-mix(in srgb, var(--text) 10%, transparent);
+  --hz-line-soft: color-mix(in srgb, var(--text) 6%, transparent);
+  --hz-ink-soft: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+/* ---------- frame ---------- */
+
+.hz-app {
+  display: grid;
+  grid-template-columns: var(--hz-rail) minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+}
+
+.hz-main {
+  display: grid;
+  grid-template-rows: var(--hz-bar) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.hz-content {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 22px 26px 34px;
+}
+
+/* ---------- icon rail ---------- */
+
+.hz-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px 12px;
+  background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
+  border-right: 1px solid var(--hz-line);
+}
+
+.hz-brand {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  flex: none;
+}
+
+.hz-rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.hz-rail-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.hz-rail-item {
+  width: 100%;
+  min-height: 52px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  position: relative;
+  transition: background 120ms ease, color 120ms ease;
+}
+.hz-rail-item span {
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  max-width: 66px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hz-rail-item:hover {
+  background: var(--hz-ink-soft);
+  color: var(--text);
+}
+.hz-rail-item.active {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.hz-rail-item.active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.hz-rail-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hz-rail-spacer {
+  flex: 1 1 auto;
+}
+
+.hz-rail-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--hz-line);
+  background: var(--panel-strong);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  flex: none;
+}
+
+/* ---------- top bar ---------- */
+
+.hz-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 22px;
+  border-bottom: 1px solid var(--hz-line-soft);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-app-region: drag;
+}
+.hz-bar > * {
+  -webkit-app-region: no-drag;
+}
+
+.hz-bar-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.hz-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--accent);
+  background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, transparent));
+}
+.hz-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: hz-pulse 1.6s ease-in-out infinite;
+}
+@keyframes hz-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.hz-bar-grow {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+.hz-palette {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--hz-line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.hz-palette:hover {
+  color: var(--text);
+  background: var(--hz-ink-soft);
+}
+.hz-palette kbd {
+  font-family: inherit;
+  font-size: 10.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--hz-ink-soft);
+  border: 1px solid var(--hz-line-soft);
+  color: var(--muted);
+}
+
+.hz-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--hz-line);
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  cursor: pointer;
+  max-width: 210px;
+}
+.hz-account:hover {
+  background: var(--hz-ink-soft);
+}
+.hz-account-face {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--panel-strong) center/cover no-repeat;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex: none;
+}
+.hz-account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hz-window {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+}
+.hz-window button {
+  width: 34px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.hz-window button:hover {
+  background: var(--hz-ink-soft);
+  color: var(--text);
+}
+.hz-window button.hz-close:hover {
+  background: var(--red);
+  color: #fff;
+}
+
+/* ---------- home ---------- */
+
+.hz-home {
+  display: grid;
+  gap: var(--hz-gap);
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.hz-home-top {
+  display: grid;
+  grid-template-columns: minmax(0, 2.05fr) minmax(300px, 1fr);
+  gap: var(--hz-gap);
+  align-items: stretch;
+}
+@media (max-width: 940px) {
+  .hz-home-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hz-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--hz-radius);
+  border: 1px solid var(--hz-line);
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 26px;
+  isolation: isolate;
+  background: var(--panel);
+}
+.hz-hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-size: cover;
+  background-position: center 35%;
+  filter: saturate(1.05);
+}
+.hz-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg) 12%, transparent) 0%, color-mix(in srgb, var(--bg) 12%, transparent) 38%, color-mix(in srgb, var(--bg) 82%, transparent) 78%, var(--bg) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--bg) 55%, transparent), transparent 65%);
+}
+
+.hz-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text) 82%, transparent);
+}
+.hz-kicker i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.hz-kicker i.ready {
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgba(99, 192, 122, 0.18);
+}
+
+.hz-hero-title {
+  margin: 8px 0 0;
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.hz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.hz-chip {
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--text) 88%, transparent);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  border: 1px solid var(--hz-line);
+}
+.hz-chip.solid {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.hz-hero-note {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  max-width: 46ch;
+  color: color-mix(in srgb, var(--text) 74%, transparent);
+}
+
+.hz-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.hz-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 26px 0 22px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 16px 30px -18px color-mix(in srgb, var(--accent) 90%, transparent);
+  transition: transform 110ms ease, filter 110ms ease;
+}
+.hz-play:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.hz-play:active:not(:disabled) {
+  transform: translateY(0);
+}
+.hz-play:disabled {
+  cursor: progress;
+  opacity: 0.72;
+  box-shadow: none;
+}
+.hz-play.danger {
+  background: var(--red);
+  color: #fff;
+  box-shadow: none;
+}
+.hz-play:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* one focus ring on every clickable thing, per Lumen's check */
+.hz-window button:focus-visible,
+.hz-bar button:focus-visible,
+.hz-palette:focus-visible,
+.hz-account:focus-visible,
+.hz-chip:focus-visible,
+.hz-ghost:focus-visible,
+.hz-panel-link:focus-visible,
+.hz-card:focus-visible,
+.hz-card button:focus-visible,
+.hz-row:focus-visible,
+.hz-row button:focus-visible,
+.hz-rail-avatar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hz-ghost {
+  height: 42px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--hz-line);
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.hz-ghost:hover {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+/* right column */
+
+.hz-side {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--hz-gap);
+  min-width: 0;
+}
+
+.hz-panel {
+  border-radius: var(--hz-radius);
+  border: 1px solid var(--hz-line);
+  background: var(--panel);
+  padding: 14px;
+  min-width: 0;
+}
+
+.hz-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.hz-panel-title {
+  font-size: 12px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hz-panel-link {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+.hz-panel-link:hover {
+  text-decoration: underline;
+}
+
+.hz-list {
+  display: grid;
+  gap: 4px;
+  overflow-y: auto;
+  max-height: 236px;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+.hz-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--hz-radius-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.hz-row:hover {
+  background: var(--hz-ink-soft);
+}
+.hz-row.active {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.hz-row-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  overflow: hidden;
+  background: var(--panel-strong) center/cover no-repeat;
+}
+.hz-row-name,
+.hz-row-sub {
+  display: block;
+}
+.hz-row-name {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hz-row-sub {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hz-row-play {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.hz-row:hover .hz-row-play {
+  color: var(--accent);
+}
+
+.hz-news {
+  display: grid;
+  gap: 10px;
+}
+.hz-news-item {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  margin: 0 -8px;
+  border-radius: var(--hz-radius-sm);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hz-news-item:hover {
+  background: var(--hz-ink-soft);
+}
+.hz-news-title {
+  font-size: 12.5px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hz-news-date {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* recent row */
+
+.hz-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 2px 0;
+}
+.hz-section-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.hz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: var(--hz-gap);
+}
+
+.hz-empty {
+  border: 1px dashed var(--hz-line);
+  border-radius: var(--hz-radius);
+  padding: 26px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+}
+.hz-empty h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.hz-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  max-width: 52ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hz-play,
+  .hz-rail-item {
+    transition: none;
+  }
+  .hz-live i {
+    animation: none;
+  }
+}
+
+/* ---------- frame wiring for App.tsx ----------
+   App keeps its old .app / .main / .content classes and adds these, so the grid
+   below wins over the older flex rules in global.css. The rail runs the full
+   height; the launch dock sits under the content column, not over the rail. */
+.hz-app {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.hz-app > .hz-rail {
+  grid-row: 1 / -1;
+}
+.hz-app > .ld-root {
+  grid-column: 2;
+}
