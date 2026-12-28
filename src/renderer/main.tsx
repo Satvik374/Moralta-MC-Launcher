@@ -5,6 +5,8 @@ import App from './App'
 import './styles/global.css'
 import './styles/legibility.css'
 import './styles/motion.css'
+import './styles/shell.css'
+import './styles/launch-dock.css'
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

@@ -15,7 +15,7 @@ declare global {
 
 export const defaultSettings: Settings = {
   theme: 'dark',
-  accent: '#e08a44',
+  accent: '#7AA2F7',
   background: 'aurora',
   music: false,
   animations: true,
