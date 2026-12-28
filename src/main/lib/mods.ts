@@ -513,23 +513,45 @@ function parseTomlSection(text: string, sectionHeader: string): Record<string, s
   const blocks: Record<string, string>[] = []
   let current: Record<string, string> | null = null
   let inSection = false
-  for (const rawLine of lines) {
-    const line = rawLine.trim()
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index].trim()
     if (line.startsWith('[[')) {
+      // Forge and NeoForge write one block per dependency as
+      // [[dependencies.<modid>]], so any header in the section starts a block.
       inSection = line === `[[${sectionHeader}]]` || line.startsWith(`[[${sectionHeader}.`)
-      if (line === `[[${sectionHeader}]]`) {
+      if (inSection) {
         current = {}
         blocks.push(current)
       }
       continue
     }
+    if (line.startsWith('[')) {
+      // A single-bracket table belongs to another section.
+      inSection = false
+      continue
+    }
     if (!inSection || !current) continue
     const match = line.match(/^([A-Za-z0-9_.-]+)\s*=\s*(.+)$/)
-    if (match) {
-      let value = match[2].trim()
-      if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1)
-      current[match[1]] = value
+    if (!match) continue
+    const key = match[1]
+    let value = match[2].trim()
+    const triple = value.match(/^(["']{3})(.*)$/)
+    if (triple) {
+      // Multi-line strings, used by the Forge template for descriptions.
+      const fence = triple[1]
+      let rest = triple[2]
+      while (!rest.includes(fence) && index + 1 < lines.length) {
+        index += 1
+        rest += `\n${lines[index]}`
+      }
+      const end = rest.indexOf(fence)
+      current[key] = (end === -1 ? rest : rest.slice(0, end)).trim()
+      continue
     }
+    const quoted = value.match(/^(["'])(.*)\1$/)
+    if (quoted) value = quoted[2]
+    else value = value.replace(/\s+#.*$/, '').trim()
+    current[key] = value
   }
   return blocks
 }
@@ -621,7 +643,13 @@ export function readModMetadata(jarPath: string): ParsedMetadata | null {
           dependencies: deps.map((d) => ({
             id: d.modId ?? 'unknown',
             version: d.versionRange,
-            kind: d.mandatory === 'true' ? ('required' as const) : ('optional' as const)
+            // Forge marks a dependency with mandatory=true; NeoForge uses type=...
+            kind:
+              d.type === 'incompatible'
+                ? ('incompatible' as const)
+                : d.mandatory === 'true' || d.type === 'required'
+                  ? ('required' as const)
+                  : ('optional' as const)
           }))
         }
       }
