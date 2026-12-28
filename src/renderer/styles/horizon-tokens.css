@@ -1,0 +1,27 @@
+/* Horizon accent override. This file loads after global.css, so these four
+token values and the keyboard focus rings below win over the warm copper
+defaults that are still in :root there. */
+
+:root {
+  --accent: #7AA2F7;
+  --accent-ink: #0B0C10;
+  --accent-soft: rgba(122, 162, 247, 0.14);
+  --accent-2: #8FA98B;
+}
+
+/* Keyboard only. The ring always takes its colour from the accent token. */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

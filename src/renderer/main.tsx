@@ -7,6 +7,7 @@ import './styles/legibility.css'
 import './styles/motion.css'
 import './styles/shell.css'
 import './styles/launch-dock.css'
+import './styles/horizon-tokens.css'
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
