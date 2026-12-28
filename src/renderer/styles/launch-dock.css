@@ -183,3 +183,11 @@
     display: none;
   }
 }
+
+/* Light theme: #7AA2F7 on a cream panel is 2.18, too low for the small letter
+   in the account chip. Mix it with the text colour, which keeps the accent
+   family and clears 4.5 in both themes. The Play button is unaffected: its
+   ink already comes from --accent-ink, which App.tsx computes for contrast. */
+[data-theme='light'] .ld-account-face {
+  color: color-mix(in srgb, var(--accent) 45%, var(--text));
+}
