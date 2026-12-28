@@ -62,6 +62,9 @@ export function loadDb(): Database {
   const settings = { ...base.settings, ...(loaded.settings ?? {}) }
   // The palette moved from the old indigo default to copper; carry stored defaults over.
   if (settings.accent === '#7c5cff') settings.accent = base.settings.accent
+  // The launcher look is the Horizon blue now, so a saved copper accent moves once too.
+  // App.tsx writes the saved accent as an inline style, which beats every stylesheet.
+  if (settings.accent.toLowerCase() === '#e08a44') settings.accent = base.settings.accent
   db = {
     ...base,
     ...loaded,
