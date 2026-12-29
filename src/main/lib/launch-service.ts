@@ -71,9 +71,8 @@ export async function launchInstance(instanceId: string, quickJoin?: string): Pr
     updateInstance(instance.id, { installed: true, installedAt: Date.now() })
   }
 
-  // The world zip is synchronous work on the main process. Doing it here means
-  // the window cannot answer Windows until it ends, and Windows calls that
-  // "Not Responding". So the backup is moved to after the game is started.
+  // World zipping is synchronous main-process work; doing it before spawn
+  // freezes the window ("Not Responding"). Defer until after the game starts.
   const wantBackup = instance.backupBeforeLaunch ?? settings.backupBeforeLaunch
 
   const versionId = loaderVersionId(instance)
@@ -110,20 +109,18 @@ export async function launchInstance(instanceId: string, quickJoin?: string): Pr
   return status
 }
 
-// Back up in the background, a few seconds after the game is up, and say so in
-// the window so a short freeze has a reason on screen.
+// Run the backup once, a few seconds after launch, announcing it in the
+// window so any brief stutter has a visible reason. The terminal progress
+// event must carry done:true or the renderer keeps the dock busy forever.
 function deferWorldBackup(instance: Instance): void {
   setTimeout(() => {
-    const id = `backup-${instance.id}`
-    // The player may quit the game in these five seconds. Then there is nothing to protect.
     if (!launchStatus().running) return
+    const id = `backup-${instance.id}`
     broadcast('progress', { id, label: instance.name, stage: 'Backing up world', current: 0, total: 0 })
     try {
       backupWorld(instance, undefined, 'pre-launch')
-      // `done` is what releases the dock and the Play button; without it they stay busy.
       broadcast('progress', { id, label: instance.name, stage: 'Backup done', current: 1, total: 1, done: true })
     } catch (err) {
-      /* backups are best effort, but the dock must not stay busy */
       broadcast('progress', {
         id,
         label: instance.name,

@@ -27,6 +27,7 @@ import {
   createInstance,
   deleteInstance,
   duplicateInstance,
+  forgetInstanceSize,
   instanceState,
   instances,
   patchInstance
@@ -180,7 +181,10 @@ export function registerIpc(): void {
   handle('instances:list', () => instances())
   handle('instances:create', (input) => createInstance(input as never))
   handle('instances:update', (id, patch) => patchInstance(id as string, patch as never))
-  handle('instances:delete', (id, deleteFiles) => deleteInstance(id as string, Boolean(deleteFiles)))
+  handle('instances:delete', (id, deleteFiles) => {
+    forgetInstanceSize(id as string)
+    return deleteInstance(id as string, Boolean(deleteFiles))
+  })
   handle('instances:duplicate', (id) => duplicateInstance(id as string))
   handle('instances:state', (id) => instanceState(requireInstance(id as string)))
   handle('instances:openFolder', async (id) => {
@@ -195,6 +199,7 @@ export function registerIpc(): void {
     const javaPath = java[0]?.path ?? 'java'
     await ensureInstanceReady(instance, settings, javaPath, () => undefined)
     patchInstance(instance.id, { installed: true, installedAt: Date.now() })
+    forgetInstanceSize(instance.id)
     return true
   })
 

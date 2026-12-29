@@ -15,7 +15,7 @@ declare global {
 
 export const defaultSettings: Settings = {
   theme: 'dark',
-  accent: '#7AA2F7',
+  accent: '#e08a44',
   background: 'aurora',
   music: false,
   animations: true,
@@ -35,9 +35,8 @@ export const defaultSettings: Settings = {
   autoBackup: true,
   backupIntervalHours: 12,
   maxBackups: 20,
-  // Off by default: the pre-launch zip runs on the main process and makes the
-  // window answer "Not Responding" while it works. Turn it on in Settings when
-  // you want it, and keep it for small worlds.
+  // Off by default: zipping worlds is synchronous main-process work that makes
+  // the window report "Not Responding". Opt in via Settings for small worlds.
   backupBeforeLaunch: false,
   microsoftClientId: '00000000402b5328',
   curseforgeKey: '',
