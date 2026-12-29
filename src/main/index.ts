@@ -7,6 +7,7 @@ import { backupWorld } from './lib/worlds'
 import { broadcast } from './lib/bus'
 import { launchStatus, launchesNow } from './lib/auth'
 import { startUpdateChecks } from './lib/updater'
+import { navigationDecision } from '../shared/ipc-guard'
 
 let mainWindow: BrowserWindow | null = null
 let backupTimer: NodeJS.Timeout | null = null
@@ -28,7 +29,10 @@ function createWindow(): void {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      // The preload bridge only needs Electron's contextBridge/ipcRenderer,
+      // so the renderer runs sandboxed: no Node access even if untrusted
+      // content (mod metadata, news, AI replies) finds a rendering bug.
+      sandbox: true,
       spellcheck: false,
       // Chromium stops requestAnimationFrame for occluded windows, which leaves
       // the bot viewer's WebGL canvas frozen black whenever the launcher is
@@ -46,6 +50,20 @@ function createWindow(): void {
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://') || url.startsWith('http://')) void shell.openExternal(url)
     return { action: 'deny' }
+  })
+
+  // The window must only ever show the launcher's own page. Without this, a
+  // navigation to a remote page (or another file on disk) would inherit the
+  // preload bridge and with it every IPC channel. Web links go to the
+  // system browser instead; anything else is refused.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    const decision = navigationDecision(url, process.env['ELECTRON_RENDERER_URL'])
+    if (decision === 'allow') return
+    event.preventDefault()
+    if (decision === 'external') void shell.openExternal(url)
+  })
+  mainWindow.webContents.on('will-attach-webview', (event) => {
+    event.preventDefault()
   })
 
   if (process.env['ELECTRON_RENDERER_URL']) {

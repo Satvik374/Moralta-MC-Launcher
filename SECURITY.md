@@ -56,3 +56,11 @@ Out of scope:
 Installers are currently **not code-signed**, so Windows SmartScreen may warn on
 first run. Only install an MSI obtained from this repository's releases page; do
 not trust copies offered anywhere else.
+
+The renderer runs sandboxed with context isolation and no Node integration.
+The window can only display the launcher's own page — web links open in the
+system browser and other navigations are refused — and the preload bridge
+exposes only the IPC channels listed in `src/shared/ipc-guard.ts`, with the
+main process additionally refusing IPC calls whose sender is not the launcher
+page. Microsoft account tokens are encrypted at rest with Electron's
+`safeStorage` (OS keychain/DPAPI) when available.

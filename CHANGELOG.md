@@ -6,6 +6,17 @@ All notable changes to Moralta are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- **Renderer trust boundary** — the launcher window now runs sandboxed, can
+  only ever display the launcher's own page (web links open in the system
+  browser; other navigations are refused), and the preload bridge only
+  exposes an explicit allowlist of IPC channels, with the main process
+  refusing calls from any other page. Convenience channels were tightened
+  too: opening a path only opens existing folders (never launches files),
+  creating folders is limited to the launcher data folder, and reading or
+  analysing logs is limited to the launcher and instance folders.
+
 ### Added
 
 - **Fabric API comes with the instance** — creating a Fabric instance now installs

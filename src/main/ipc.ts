@@ -2,6 +2,7 @@ import { BrowserWindow, app, dialog, ipcMain, shell } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs'
 import { dirs, ensureDir } from './lib/paths'
+import { isAllowedIpcChannel, isAppPageUrl } from '../shared/ipc-guard'
 import {
   accountSecrets,
   addServer,
@@ -11,6 +12,7 @@ import {
   getSettings,
   listAccounts,
   listCrashes,
+  listInstances,
   listServers,
   loadDb,
   removeAccount,
@@ -110,7 +112,49 @@ function requireInstance(id: string) {
 }
 
 function handle<T>(channel: string, fn: (...args: never[]) => T | Promise<T>): void {
-  ipcMain.handle(channel, async (_event, ...args) => fn(...(args as never[])))
+  // Fail loudly at startup if a handler is registered without also being
+  // added to the preload allowlist (src/shared/ipc-guard.ts).
+  if (!isAllowedIpcChannel(channel)) {
+    throw new Error(`IPC channel ${channel} is not in the preload allowlist (src/shared/ipc-guard.ts).`)
+  }
+  ipcMain.handle(channel, async (event, ...args) => {
+    // Only the launcher's own page may invoke handlers. A frame showing
+    // anything else (remote content, another file) gets nothing, even if
+    // it somehow obtained the preload bridge.
+    const senderUrl = event.senderFrame?.url ?? ''
+    if (!isAppPageUrl(senderUrl, process.env['ELECTRON_RENDERER_URL'])) {
+      throw new Error('IPC call from an untrusted page refused.')
+    }
+    return fn(...(args as never[]))
+  })
+}
+
+/** True when `target` resolves to a location inside `root` (or root itself). */
+function isWithinDir(target: string, root: string): boolean {
+  const resolvedTarget = path.resolve(target)
+  const resolvedRoot = path.resolve(root)
+  return resolvedTarget === resolvedRoot || resolvedTarget.startsWith(resolvedRoot + path.sep)
+}
+
+/**
+ * Log reading is limited to the launcher data folder and instance folders —
+ * the places listLogs() reports. Without this, logs:read and
+ * diagnostics:analyzeLog were arbitrary-file reads for the renderer.
+ */
+function requireReadableLogFile(file: string): string {
+  const target = String(file)
+  let real: string
+  try {
+    real = fs.realpathSync(target)
+    if (!fs.statSync(real).isFile()) throw new Error('not a file')
+  } catch {
+    throw new Error('Log file not found.')
+  }
+  const roots = [dirs.root(), ...listInstances().map((instance) => instance.path)]
+  if (!roots.some((root) => isWithinDir(real, root))) {
+    throw new Error('Refusing to read a log file outside the launcher and instance folders.')
+  }
+  return real
 }
 
 export function registerIpc(): void {
@@ -327,7 +371,9 @@ export function registerIpc(): void {
   /* ---------------- diagnostics ---------------- */
   handle('diagnostics:crashes', () => listCrashes())
   handle('diagnostics:clear', () => clearCrashes())
-  handle('diagnostics:analyzeLog', (file, instanceId) => analyzeLogFile(file as string, instanceId as string | undefined))
+  handle('diagnostics:analyzeLog', (file, instanceId) =>
+    analyzeLogFile(requireReadableLogFile(file as string), instanceId as string | undefined)
+  )
   handle('diagnostics:export', async (instanceId) => {
     const file = exportDiagnostics(instanceId as string)
     await shell.showItemInFolder(file)
@@ -342,7 +388,7 @@ export function registerIpc(): void {
   )
 
   handle('logs:list', (instanceId) => listLogs(instanceId as string))
-  handle('logs:read', (file) => readLog(file as string))
+  handle('logs:read', (file) => readLog(requireReadableLogFile(file as string)))
 
   /* ---------------- ai ---------------- */
   handle('ai:chat', (messages, context) => chat(messages as AiMessage[], context as never))
@@ -388,7 +434,17 @@ export function registerIpc(): void {
     await shell.openExternal(parsed.toString())
   })
   handle('app:openPath', async (target) => {
-    await shell.openPath(String(target))
+    // Folders only: shell.openPath on a file launches it, which would turn
+    // this convenience channel into arbitrary program execution.
+    const resolved = path.resolve(String(target))
+    let isDirectory = false
+    try {
+      isDirectory = fs.statSync(resolved).isDirectory()
+    } catch {
+      /* missing path: refused below */
+    }
+    if (!isDirectory) throw new Error('Only existing folders can be opened.')
+    await shell.openPath(resolved)
   })
   handle('app:chooseFile', async (filters) => {
     const result = await dialog.showOpenDialog({
@@ -403,7 +459,11 @@ export function registerIpc(): void {
   })
   handle('app:dataDir', () => dirs.root())
   handle('app:ensureDir', (target) => {
-    ensureDir(String(target))
+    const resolved = path.resolve(String(target))
+    if (!isWithinDir(resolved, dirs.root())) {
+      throw new Error('Refusing to create a folder outside the launcher data folder.')
+    }
+    ensureDir(resolved)
     return true
   })
   handle('app:version', () => app.getVersion())

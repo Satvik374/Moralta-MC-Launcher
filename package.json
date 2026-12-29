@@ -54,6 +54,7 @@
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "node --test \"tests/*.test.mjs\"",
     "dist": "electron-vite build && electron-builder",
     "prepublishOnly": "npm run build",
     "ci:ionrift": "node scripts/ionrift-runners.cjs"

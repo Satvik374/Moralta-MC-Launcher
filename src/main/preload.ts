@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import { isAllowedIpcChannel } from '../shared/ipc-guard'
 
 const allowedEvents = new Set([
   'progress',
@@ -12,7 +13,14 @@ const allowedEvents = new Set([
 ])
 
 contextBridge.exposeInMainWorld('launcher', {
-  invoke: (channel: string, ...args: unknown[]): Promise<unknown> => ipcRenderer.invoke(channel, ...args),
+  // Only channels deliberately exposed in src/shared/ipc-guard.ts may be
+  // invoked; anything else is refused here and again in the main process.
+  invoke: (channel: string, ...args: unknown[]): Promise<unknown> => {
+    if (!isAllowedIpcChannel(channel)) {
+      return Promise.reject(new Error(`IPC channel not allowed: ${String(channel)}`))
+    }
+    return ipcRenderer.invoke(channel, ...args)
+  },
   on: (channel: string, listener: (payload: unknown) => void): (() => void) => {
     if (!allowedEvents.has(channel)) return () => undefined
     const wrapped = (_event: Electron.IpcRendererEvent, payload: unknown): void => listener(payload)
