@@ -8,6 +8,12 @@ All notable changes to Moralta are recorded here. The format follows
 
 ### Security
 
+- **Safe archive extraction** — restoring a world or mods backup, and
+  importing a world zip, now validate every archive entry first (no escaping
+  or absolute paths, no symbolic links, sane entry-count/size caps) and
+  extract into a staging folder. The existing world/mods are only replaced
+  after the archive extracted cleanly, so a corrupt or hostile backup can no
+  longer delete your current data and then fail.
 - **Renderer trust boundary** — the launcher window now runs sandboxed, can
   only ever display the launcher's own page (web links open in the system
   browser; other navigations are refused), and the preload bridge only

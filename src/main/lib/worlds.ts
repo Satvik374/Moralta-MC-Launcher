@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import AdmZip from 'adm-zip'
+import { extractZipSafely, replaceDirFromZip } from './archive'
 import { readNbtFile, writeNbtFile } from './nbt'
 import { savesDir } from './layout'
 import { dirs, dirSize, ensureDir, safeName, timestampName } from './paths'
@@ -96,10 +97,10 @@ export function restoreWorld(instance: Instance, backupId: string): void {
     const zip = new AdmZip()
     zip.addLocalFolder(target)
     zip.writeZip(safety)
-    fs.rmSync(target, { recursive: true, force: true })
   }
-  const archive = new AdmZip(backup.file)
-  archive.extractAllTo(target, true)
+  // Validates and stages the archive first; the existing world is only
+  // replaced once the backup has extracted cleanly.
+  replaceDirFromZip(backup.file, target)
 }
 
 export function deleteWorld(instance: Instance, folder: string): void {
@@ -149,7 +150,12 @@ export function importWorld(instance: Instance, file: string): string {
   while (fs.existsSync(target)) target = path.join(saves, `${baseName}-${counter++}`)
   ensureDir(target)
   if (file.toLowerCase().endsWith('.zip')) {
-    new AdmZip(file).extractAllTo(target, true)
+    try {
+      extractZipSafely(file, target)
+    } catch (error) {
+      fs.rmSync(target, { recursive: true, force: true })
+      throw error
+    }
     // Handle archives that wrap the world in one folder.
     const entries = fs.readdirSync(target, { withFileTypes: true })
     if (entries.length === 1 && entries[0].isDirectory() && fs.existsSync(path.join(target, entries[0].name, 'level.dat'))) {

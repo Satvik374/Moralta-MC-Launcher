@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import AdmZip from 'adm-zip'
+import { replaceDirFromZip } from './archive'
 import { fetchJson, downloadFile, sha1File } from './http'
 import {
   addBackup,
@@ -954,9 +955,9 @@ export function restoreMods(instanceId: string, backupId: string): void {
   if (!backup) throw new Error('Mod backup not found.')
   if (!fs.existsSync(backup.file)) throw new Error('The mod backup archive is missing from disk.')
   const dir = modsDir(instance)
-  fs.rmSync(dir, { recursive: true, force: true })
-  ensureDir(dir)
-  new AdmZip(backup.file).extractAllTo(dir, true)
+  // Validates and stages the archive first; the existing mods folder is
+  // only replaced once the backup has extracted cleanly.
+  replaceDirFromZip(backup.file, dir)
 }
 
 export function listModBackups(instanceId: string): BackupInfo[] {
