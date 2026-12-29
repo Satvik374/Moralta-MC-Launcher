@@ -1,0 +1,131 @@
+name: Release
+
+# Builds the Windows installer (NSIS .exe + MSI) on a GitHub-hosted Windows
+# runner and publishes it to GitHub Releases.
+#
+# How to ship a new setup:
+#   Option A: push a version tag, e.g.  git tag v1.3.1 && git push origin v1.3.1
+#   Option B: Actions tab -> Release -> Run workflow (optionally type a version)
+#
+# Installers are unsigned (no code-signing certificate), so Windows
+# SmartScreen may warn on first run: "More info" -> "Run anyway".
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g. 1.3.1). Leave empty to use package.json."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    name: Build Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cache Electron downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('package.json') }}
+          restore-keys: |
+            electron-${{ runner.os }}-
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $inputVersion = "${{ inputs.version }}".Trim().TrimStart("v")
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $version = $env:GITHUB_REF_NAME.TrimStart("v")
+          } elseif ($inputVersion) {
+            $version = $inputVersion
+          } else {
+            $version = $pkg
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+([-.+].*)?$') {
+            throw "Invalid version: $version"
+          }
+          if ($version -ne $pkg) {
+            npm version $version --no-git-tag-version --allow-same-version
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Releasing Moralta v$version"
+
+      # No package-lock.json is committed, so npm ci cannot be used.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build app
+        run: npm run build
+
+      - name: Build Windows installers (NSIS + MSI, unsigned)
+        run: npx electron-builder --win nsis msi --publish never
+        env:
+          # No signing certificate configured; build unsigned instead of failing.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: List build output
+        shell: pwsh
+        run: Get-ChildItem release -File | Select-Object Name, Length
+
+      - name: Upload installers as workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moralta-${{ steps.version.outputs.version }}-windows
+          path: |
+            release/*.exe
+            release/*.msi
+          if-no-files-found: error
+
+      - name: Publish to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          $version = "${{ steps.version.outputs.version }}"
+          $notes = @"
+          Moralta $version - Windows installer (NSIS .exe and MSI), built by GitHub Actions from $env:GITHUB_SHA.
+
+          Unsigned build: Windows SmartScreen may warn on first run - choose "More info" then "Run anyway".
+          "@
+          $files = Get-ChildItem release -File | Where-Object { $_.Extension -in ".exe", ".msi" } | ForEach-Object { $_.FullName }
+          if (-not $files) { throw "No installer files found in release/" }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $files --clobber
+          } else {
+            gh release create $tag $files --title "Moralta $version" --notes $notes --target $env:GITHUB_SHA
+          }
