@@ -48,7 +48,9 @@
     "electron-builder"
   ],
   "scripts": {
-    "dev": "electron-vite dev",
+    "dev": "node scripts/ensure-electron.cjs && electron-vite dev",
+    "setup": "node scripts/ensure-electron.cjs",
+    "postinstall": "node scripts/ensure-electron.cjs",
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",

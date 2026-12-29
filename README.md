@@ -207,7 +207,8 @@ src/
 
 | Command | What it does |
 | --- | --- |
-| `bun run dev` | `electron-vite dev` — main-process reload, renderer HMR |
+| `bun run dev` | Verify/repair the Electron binary, then `electron-vite dev` — main-process reload, renderer HMR |
+| `bun run setup` | Verify/repair the Electron binary download only |
 | `bun run build` | Compile main, preload and renderer into `out/` |
 | `bun run start` | Preview the current build |
 | `bun run typecheck` | `tsc --noEmit` for both node and web projects |
@@ -239,6 +240,19 @@ logs/          launcher logs
 ```
 
 Account tokens and API keys are encrypted with Electron's `safeStorage` before they are written, and are never sent to the renderer — `accounts:list` strips both tokens, and API keys are read only inside the main process. There is no analytics, no telemetry and no account server; deleting the folder resets the launcher.
+
+## Troubleshooting
+
+**`Error: Electron uninstall`** when starting the dev server — `npm install` finished but Electron's binary download (its postinstall step) didn't: an interrupted install, antivirus, a slow network, or `--ignore-scripts` can all cause it. `npm run dev` now self-heals by re-running Electron's installer when the binary is missing. To repair manually:
+
+```powershell
+npm rebuild electron
+# or, if that doesn't take:
+Remove-Item -Recurse -Force node_modules\electron
+npm install
+```
+
+Still failing? Check antivirus/firewall (it may block the download or quarantine `electron.exe`), or use a mirror on slow/blocked networks: `$env:ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"; npm install`.
 
 ## Limitations
 
