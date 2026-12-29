@@ -69,12 +69,15 @@ export async function createInstance(input: CreateInstanceInput): Promise<Instan
 export function patchInstance(id: string, patch: Partial<Instance>): Instance {
   const updated = updateInstance(id, patch)
   if (!updated) throw new Error('Instance not found.')
+  // The folder may have changed, so the kept size is no longer true.
+  forgetInstanceSize(id)
   return updated
 }
 
 export function deleteInstance(id: string, deleteFiles: boolean): void {
   const instance = getInstance(id)
   if (!instance) return
+  forgetInstanceSize(id)
   removeInstance(id)
   if (deleteFiles && fs.existsSync(instance.path)) {
     const root = path.resolve(dirs.root())
@@ -136,7 +139,31 @@ export async function instanceState(instance: Instance): Promise<{
   } catch {
     /* no saves folder */
   }
-  return { installed, sizeBytes: dirSize(instance.path), mods, worlds }
+  return { installed, sizeBytes: cachedSize(instance), mods, worlds }
+}
+
+// Walking an instance folder is 1 to 3 GB and tens of thousands of files, on the
+// main process. Doing that every time the instance page opens freezes the
+// window, so the number is measured once and reused for a few minutes.
+const SIZE_TTL_MS = 5 * 60 * 1000
+const sizeCache = new Map<string, { size: number; at: number }>()
+
+function cachedSize(instance: Instance): number {
+  const hit = sizeCache.get(instance.id)
+  if (hit && Date.now() - hit.at < SIZE_TTL_MS) return hit.size
+  let size = 0
+  try {
+    size = dirSize(instance.path)
+  } catch {
+    return hit ? hit.size : 0
+  }
+  sizeCache.set(instance.id, { size, at: Date.now() })
+  return size
+}
+
+/** Drop the cached size, for example after the instance was changed or removed. */
+export function forgetInstanceSize(id: string): void {
+  sizeCache.delete(id)
 }
 
 export function paletteColor(index: number): string {

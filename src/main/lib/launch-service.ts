@@ -5,7 +5,7 @@ import { detectJavaRuntimes, javaMajorFor, resolveJava } from './java'
 import { ensureInstanceReady, classpathFor, loaderVersionId, versionIsInstalled } from './installer'
 import { resolveVersionChain } from './mojang'
 import { killGame, launchGame, launchStatus, refreshMicrosoftSession } from './auth'
-import type { Account, LaunchStatus } from '@shared/types'
+import type { Account, Instance, LaunchStatus } from '@shared/types'
 import { broadcast } from './bus'
 import { analyzeCrash } from './crash'
 import { backupWorld } from './worlds'
@@ -71,13 +71,10 @@ export async function launchInstance(instanceId: string, quickJoin?: string): Pr
     updateInstance(instance.id, { installed: true, installedAt: Date.now() })
   }
 
-  if (instance.backupBeforeLaunch ?? settings.backupBeforeLaunch) {
-    try {
-      backupWorld(instance, undefined, 'pre-launch')
-    } catch {
-      /* backups are best effort */
-    }
-  }
+  // The world zip is synchronous work on the main process. Doing it here means
+  // the window cannot answer Windows until it ends, and Windows calls that
+  // "Not Responding". So the backup is moved to after the game is started.
+  const wantBackup = instance.backupBeforeLaunch ?? settings.backupBeforeLaunch
 
   const versionId = loaderVersionId(instance)
   const json = await resolveVersionChain(versionId)
@@ -109,7 +106,35 @@ export async function launchInstance(instanceId: string, quickJoin?: string): Pr
     }
   })
   updateInstance(instance.id, { lastPlayed: Date.now(), javaPath: java.path, javaMajor: java.major })
+  if (wantBackup) deferWorldBackup(instance)
   return status
+}
+
+// Back up in the background, a few seconds after the game is up, and say so in
+// the window so a short freeze has a reason on screen.
+function deferWorldBackup(instance: Instance): void {
+  setTimeout(() => {
+    const id = `backup-${instance.id}`
+    // The player may quit the game in these five seconds. Then there is nothing to protect.
+    if (!launchStatus().running) return
+    broadcast('progress', { id, label: instance.name, stage: 'Backing up world', current: 0, total: 0 })
+    try {
+      backupWorld(instance, undefined, 'pre-launch')
+      // `done` is what releases the dock and the Play button; without it they stay busy.
+      broadcast('progress', { id, label: instance.name, stage: 'Backup done', current: 1, total: 1, done: true })
+    } catch (err) {
+      /* backups are best effort, but the dock must not stay busy */
+      broadcast('progress', {
+        id,
+        label: instance.name,
+        stage: 'Backup skipped',
+        current: 1,
+        total: 1,
+        done: true,
+        error: `Backup failed: ${(err as Error).message}`
+      })
+    }
+  }, 5000)
 }
 
 export async function stopInstance(): Promise<void> {

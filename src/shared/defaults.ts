@@ -35,7 +35,10 @@ export const defaultSettings: Settings = {
   autoBackup: true,
   backupIntervalHours: 12,
   maxBackups: 20,
-  backupBeforeLaunch: true,
+  // Off by default: the pre-launch zip runs on the main process and makes the
+  // window answer "Not Responding" while it works. Turn it on in Settings when
+  // you want it, and keep it for small worlds.
+  backupBeforeLaunch: false,
   microsoftClientId: '00000000402b5328',
   curseforgeKey: '',
   aiKey: '',
