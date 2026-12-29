@@ -61,7 +61,8 @@ export default function Browse(): JSX.Element {
         sort,
         offset,
         limit: 20,
-        gameVersion: gameVersion || undefined,
+        // Shaders/resource packs aren't tied to a specific Minecraft version.
+        gameVersion: tab === 'mod' || tab === 'modpack' ? gameVersion || undefined : undefined,
         loader: tab === 'mod' || tab === 'modpack' ? loader : undefined
       }
       if (tab === 'modpack') {
@@ -116,8 +117,11 @@ export default function Browse(): JSX.Element {
       const project = await api.mods.project(hit.id)
       setDetail(project)
       // Key off the project itself: a shader opened from the Mods tab still has builds.
-      if ((project.projectType ?? hit.projectType) !== 'modpack') {
-        const list = await api.mods.versions(hit.id, gameVersion || instance?.mcVersion, loader).catch(() => [])
+      const projectType = project.projectType ?? hit.projectType
+      if (projectType !== 'modpack') {
+        const list = await api.mods
+          .versions(hit.id, gameVersion || instance?.mcVersion, loader, projectType)
+          .catch(() => [])
         setVersions(list)
         setSelectedVersion(list[0]?.id ?? '')
       }
@@ -154,7 +158,10 @@ export default function Browse(): JSX.Element {
         source: detail.id.startsWith('cf:') ? 'curseforge' : 'modrinth',
         projectId: detail.id,
         versionId: selectedVersion || versions[0]?.id,
-        projectType: tab
+        projectType:
+          detail.projectType === 'shader' || detail.projectType === 'resourcepack'
+            ? detail.projectType
+            : tab
       })
       toast(
         `Installed ${result.installed.length} file${result.installed.length === 1 ? '' : 's'} into ${instance.name}`,

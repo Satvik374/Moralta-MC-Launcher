@@ -14,6 +14,7 @@ import {
 } from './store'
 import { dirs, ensureDir, safeName, timestampName } from './paths'
 import { modsDir, resourcePacksDir, shaderPacksDir, targetFolder } from './layout'
+import { isVersionAgnosticProjectType, orderVersions, pickVersion } from './version-pick'
 import type {
   BackupInfo,
   CompatibilityReport,
@@ -143,8 +144,12 @@ export async function searchProjects(
 async function searchModrinth(params: SearchParams): Promise<{ hits: SearchHit[]; total: number }> {
   const facets: string[][] = []
   if (params.projectType) facets.push([`project_type:${params.projectType}`])
-  if (params.gameVersion) facets.push([`versions:${params.gameVersion}`])
-  if (params.loader && params.loader !== 'vanilla') facets.push([`categories:${loaderFacet[params.loader] ?? params.loader}`])
+  // Shaders/resource packs are not tied to a specific Minecraft version or
+  // the instance loader; filtering search by either hides most of them.
+  if (!isVersionAgnosticProjectType(params.projectType)) {
+    if (params.gameVersion) facets.push([`versions:${params.gameVersion}`])
+    if (params.loader && params.loader !== 'vanilla') facets.push([`categories:${loaderFacet[params.loader] ?? params.loader}`])
+  }
   if (params.category) facets.push([`categories:${params.category}`])
   if (params.environment) facets.push([`client_side:${params.environment}`])
 
@@ -308,29 +313,16 @@ async function getCurseProject(id: string): Promise<ProjectDetail> {
   }
 }
 
-function pickVersion(
-  versions: ModrinthVersion[],
-  instance: Instance,
-  projectType?: string
-): ModrinthVersion | undefined {
-  const compatible = versions.filter((v) => v.game_versions.includes(instance.mcVersion))
-  const withLoader = compatible.filter(
-    (v) =>
-      instance.loader === 'vanilla' ||
-      projectType === 'shader' ||
-      projectType === 'resourcepack' ||
-      v.loaders.includes(instance.loader) ||
-      (instance.loader === 'neoforge' && v.loaders.includes('forge'))
-  )
-  const pool = withLoader.length ? withLoader : compatible
-  return pool.sort((a, b) => Date.parse(b.date_published) - Date.parse(a.date_published))[0]
-}
-
 export async function listModVersions(
   projectId: string,
   gameVersion?: string,
-  loader?: string
+  loader?: string,
+  projectType?: string
 ): Promise<import('@shared/types').ModVersion[]> {
+  // Shaders/resource packs: list every build (exact-version builds first)
+  // instead of asking the API for the instance version/loader, which
+  // shader builds never carry and so returned an empty list.
+  const agnostic = isVersionAgnosticProjectType(projectType)
   if (isCurseId(projectId)) {
     const key = curseKey()
     const data = await curseRequest<{
@@ -346,8 +338,8 @@ export async function listModVersions(
         dependencies?: { modId: number; relationType: number }[]
       }[]
     }>(`${CURSEFORGE}/mods/${projectId.slice(3)}/files?pageSize=50`, key)
-    return data.data
-      .filter((file) => !gameVersion || file.gameVersions.includes(gameVersion))
+    return orderVersions(data.data, gameVersion, projectType)
+      .filter((file) => agnostic || !gameVersion || file.gameVersions.includes(gameVersion))
       .map((file) => ({
         id: String(file.id),
         name: file.displayName,
@@ -371,11 +363,12 @@ export async function listModVersions(
       }))
   }
   const query = new URLSearchParams()
-  if (gameVersion) query.set('game_versions', JSON.stringify([gameVersion]))
-  if (loader && loader !== 'vanilla') query.set('loaders', JSON.stringify([loader]))
-  const versions = await fetchJson<ModrinthVersion[]>(
+  if (!agnostic && gameVersion) query.set('game_versions', JSON.stringify([gameVersion]))
+  if (!agnostic && loader && loader !== 'vanilla') query.set('loaders', JSON.stringify([loader]))
+  const fetched = await fetchJson<ModrinthVersion[]>(
     `${MODRINTH}/project/${projectId}/version${query.toString() ? `?${query.toString()}` : ''}`
   )
+  const versions = orderVersions(fetched, gameVersion, projectType)
   return versions.map((v) => ({
     id: v.id,
     name: v.name,
@@ -417,11 +410,16 @@ export async function installProject(request: InstallRequest): Promise<InstallRe
   const warnings: string[] = []
 
   if (isCurseId(request.projectId)) {
-    const versions = await listModVersions(request.projectId, instance.mcVersion, instance.loader)
+    const versions = await listModVersions(request.projectId, instance.mcVersion, instance.loader, projectType)
     const version = request.versionId
       ? versions.find((v) => v.id === request.versionId)
-      : versions.sort((a, b) => Date.parse(b.datePublished) - Date.parse(a.datePublished))[0]
-    if (!version) throw new Error('No CurseForge file matches this instance version and loader.')
+      : pickVersion(versions, instance, projectType)
+    if (!version)
+      throw new Error(
+        isVersionAgnosticProjectType(projectType)
+          ? 'This project has no downloadable files on CurseForge.'
+          : 'No CurseForge file matches this instance version and loader.'
+      )
     const file = version.files[0]
     ensureDir(folder)
     await downloadFile({ url: file.url, dest: path.join(folder, file.filename), size: file.size, label: file.filename })
@@ -436,7 +434,12 @@ export async function installProject(request: InstallRequest): Promise<InstallRe
     const versions = await fetchJson<ModrinthVersion[]>(`${MODRINTH}/project/${request.projectId}/version`)
     version = pickVersion(versions, instance, projectType)
   }
-  if (!version) throw new Error('No compatible version was found for this instance.')
+  if (!version)
+    throw new Error(
+      isVersionAgnosticProjectType(projectType)
+        ? 'This project has no downloadable files.'
+        : 'No compatible version was found for this instance.'
+    )
 
   const primary = await downloadVersionFile(version, folder, version.name)
   installed.push({ ...primary, name: version.name })
@@ -455,9 +458,11 @@ export async function installProject(request: InstallRequest): Promise<InstallRe
       const depVersions = await fetchJson<ModrinthVersion[]>(
         `${MODRINTH}/project/${dependency.project_id}/version`
       )
+      // Dependencies are mods even when the parent is a shader/resource
+      // pack, so they keep strict version+loader matching.
       const depVersion = dependency.version_id
-        ? (depVersions.find((v) => v.id === dependency.version_id) ?? pickVersion(depVersions, instance, projectType))
-        : pickVersion(depVersions, instance, projectType)
+        ? (depVersions.find((v) => v.id === dependency.version_id) ?? pickVersion(depVersions, instance, 'mod'))
+        : pickVersion(depVersions, instance, 'mod')
       if (!depVersion) {
         warnings.push(`Dependency ${dependency.project_id} has no build for ${instance.mcVersion}.`)
         continue

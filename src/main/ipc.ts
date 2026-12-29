@@ -270,7 +270,9 @@ export function registerIpc(): void {
   /* ---------------- mods ---------------- */
   handle('mods:search', (params) => searchProjects(params as SearchParams))
   handle('mods:project', (id) => getProject(id as string))
-  handle('mods:versions', (id, gameVersion, loader) => listModVersions(id as string, gameVersion as string, loader as string))
+  handle('mods:versions', (id, gameVersion, loader, projectType) =>
+    listModVersions(id as string, gameVersion as string, loader as string, projectType as string)
+  )
   handle('mods:install', (request) => installProject(request as never))
   handle('mods:installed', (instanceId) => listInstalledMods(instanceId as string))
   handle('mods:toggle', (instanceId, fileName, enabled) =>

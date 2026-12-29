@@ -120,8 +120,8 @@ export const api = {
   mods: {
     search: (params: SearchParams) => call<SearchPage<SearchHit>>('mods:search', params),
     project: (id: string) => call<ProjectDetail>('mods:project', id),
-    versions: (id: string, gameVersion?: string, loader?: string) =>
-      call<ModVersion[]>('mods:versions', id, gameVersion, loader),
+    versions: (id: string, gameVersion?: string, loader?: string, projectType?: string) =>
+      call<ModVersion[]>('mods:versions', id, gameVersion, loader, projectType),
     install: (request: InstallRequest) => call<InstallResult>('mods:install', request),
     installed: (instanceId: string) => call<InstalledMod[]>('mods:installed', instanceId),
     toggle: (instanceId: string, fileName: string, enabled: boolean) =>
