@@ -175,8 +175,8 @@ async function runDownload(): Promise<UpdateState> {
   const info = state.info
   if (!info?.available) throw new Error('There is no update to download right now.')
   if (state.phase === 'ready' && downloadedFile && fs.existsSync(downloadedFile)) return updateState()
-  if (!info.assetUrl || !info.assetName || !info.assetSize) {
-    throw new Error('This release has no Windows installer attached — open the release page to download it.')
+  if (!info.assetUrl || !info.assetName || !info.assetSize || !info.assetSha256) {
+    throw new Error('This release has no verified Windows installer attached — open the release page to download it.')
   }
   // Re-check at download time, not only when the release was parsed: the
   // name becomes a path on disk and the URL decides where code comes from.
@@ -201,7 +201,7 @@ async function runDownload(): Promise<UpdateState> {
     if (size !== info.assetSize) {
       throw new Error('The download was incomplete. Check your connection and try again.')
     }
-    if (info.assetSha256 && !digestMatches(await sha256File(part), info.assetSha256)) {
+    if (!digestMatches(await sha256File(part), info.assetSha256)) {
       throw new Error('The downloaded installer did not match the checksum GitHub published for it, so it was discarded.')
     }
     fs.rmSync(dest, { force: true })

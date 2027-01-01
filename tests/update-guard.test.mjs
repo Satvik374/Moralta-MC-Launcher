@@ -100,9 +100,12 @@ test('pickUpdateAsset only accepts a trustworthy installer asset', () => {
     url: ASSET_URL,
     sha256: 'a'.repeat(64)
   })
-  // Older release without a digest: origin + size still verified.
+  // No digest, no installer: origin + size alone never suffice, because
+  // there would be nothing to verify the downloaded bytes against.
   const { digest: _d, ...noDigest } = good
-  assert.equal(pickUpdateAsset([noDigest], REPO).sha256, undefined)
+  assert.equal(pickUpdateAsset([noDigest], REPO), null)
+  assert.equal(pickUpdateAsset([{ ...good, digest: '' }], REPO), null)
+  assert.equal(pickUpdateAsset([{ ...good, digest: null }], REPO), null)
   // Hostile or broken assets are skipped, not downloaded.
   assert.equal(pickUpdateAsset([{ ...good, name: '../../evil.msi' }], REPO), null)
   assert.equal(pickUpdateAsset([{ ...good, browser_download_url: 'https://evil.example/x.msi' }], REPO), null)

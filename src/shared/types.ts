@@ -601,7 +601,8 @@ export interface UpdateInfo {
   assetName?: string
   assetSize?: number
   assetUrl?: string
-  /** Lowercase hex SHA-256 from the GitHub asset digest, when provided. */
+  /** Lowercase hex SHA-256 from the GitHub asset digest. An installer asset
+   *  is only offered when this is present; no digest means no download. */
   assetSha256?: string
 }
 

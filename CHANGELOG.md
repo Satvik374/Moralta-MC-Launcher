@@ -13,7 +13,8 @@ All notable changes to Moralta are recorded here. The format follows
   name (no path traversal, no batch-file breakouts), the canonical GitHub
   download URL for that name, redirects that stay on GitHub's asset hosts,
   an exact size match, and a SHA-256 check against the digest GitHub
-  publishes for the asset when one is present. The release-page link is
+  publishes for the asset — an asset with no digest is refused outright,
+  never installed on origin and size alone. The release-page link is
   likewise only opened when it points at this repository on github.com.
 - **Safe archive extraction** — restoring a world or mods backup, and
   importing a world zip, now validate every archive entry first (no escaping

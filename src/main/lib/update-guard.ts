@@ -140,17 +140,19 @@ export interface TrustedUpdateAsset {
   name: string
   size: number
   url: string
-  /** Lowercase hex SHA-256 from the GitHub asset digest, when provided. */
-  sha256?: string
+  /** Lowercase hex SHA-256 from the GitHub asset digest. Always present:
+   *  an asset without a digest is never trusted (see pickUpdateAsset). */
+  sha256: string
 }
 
 /**
  * Picks the Windows installer asset from a release, accepting only an asset
  * whose name is a safe `.msi` file name, whose download URL is this repo's
- * canonical asset URL for that name, and whose size is a positive integer.
- * An asset carrying a malformed digest is refused outright; a missing
- * digest (older releases) is tolerated and reported as `sha256: undefined`
- * so the caller can still verify size and origin.
+ * canonical asset URL for that name, whose size is a positive integer, and
+ * which carries a well-formed SHA-256 digest. A missing digest is refused
+ * exactly like a malformed one: GitHub publishes a digest for release
+ * assets, so an asset without one has nothing to verify the download
+ * against and must not be installed on origin and size alone.
  */
 export function pickUpdateAsset(
   assets: readonly ReleaseAssetLike[] | undefined,
@@ -163,12 +165,8 @@ export function pickUpdateAsset(
     if (typeof size !== 'number' || !Number.isSafeInteger(size) || size <= 0) continue
     const url = asset.browser_download_url
     if (typeof url !== 'string' || !isTrustedAssetUrl(url, repo, name)) continue
-    let sha256: string | undefined
-    if (asset.digest !== undefined && asset.digest !== null && asset.digest !== '') {
-      const parsed = parseSha256Digest(asset.digest)
-      if (!parsed) continue
-      sha256 = parsed
-    }
+    const sha256 = parseSha256Digest(asset.digest)
+    if (!sha256) continue
     return { name, size, url, sha256 }
   }
   return null
