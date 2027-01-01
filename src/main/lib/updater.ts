@@ -8,6 +8,16 @@ import { broadcast } from './bus'
 import { ensureDir } from './paths'
 import { getSettings } from './store'
 import { fetchJson } from './http'
+import {
+  buildInstallScript,
+  digestMatches,
+  isTrustedAssetUrl,
+  isTrustedDownloadRedirect,
+  isTrustedReleaseUrl,
+  pickUpdateAsset,
+  safeAssetName,
+  sha256File
+} from './update-guard'
 import type { UpdateInfo, UpdateState } from '@shared/types'
 
 const REPO = 'Satvik374/Moralta-MC-Launcher'
@@ -23,7 +33,7 @@ interface GithubRelease {
   html_url?: string
   prerelease?: boolean
   draft?: boolean
-  assets?: { name: string; size: number; browser_download_url: string }[]
+  assets?: { name: string; size: number; browser_download_url: string; digest?: string }[]
 }
 
 let state: UpdateState = { phase: 'idle', currentVersion: '' }
@@ -65,7 +75,10 @@ export function compareVersions(a: string, b: string): number {
 
 function infoFrom(release: GithubRelease): UpdateInfo {
   const latestVersion = String(release.tag_name ?? '').replace(/^v/i, '')
-  const asset = (release.assets ?? []).find((entry) => entry.name.toLowerCase().endsWith('.msi'))
+  // Only an installer asset that is provably this repo's own release asset
+  // (safe .msi name, canonical GitHub download URL, sane size/digest) is
+  // ever offered for download; anything else reads as "no installer".
+  const asset = pickUpdateAsset(release.assets, REPO)
   return {
     available: Boolean(latestVersion) && compareVersions(latestVersion, currentVersion()) > 0,
     currentVersion: currentVersion(),
@@ -73,10 +86,11 @@ function infoFrom(release: GithubRelease): UpdateInfo {
     releaseName: release.name || release.tag_name,
     notes: (release.body ?? '').trim(),
     publishedAt: release.published_at,
-    releaseUrl: release.html_url || RELEASES_PAGE,
+    releaseUrl: isTrustedReleaseUrl(release.html_url, REPO) ? release.html_url : RELEASES_PAGE,
     assetName: asset?.name,
     assetSize: asset?.size,
-    assetUrl: asset?.browser_download_url
+    assetUrl: asset?.url,
+    assetSha256: asset?.sha256
   }
 }
 
@@ -102,15 +116,34 @@ export function checkForUpdates(): Promise<UpdateState> {
 async function downloadTo(
   url: string,
   dest: string,
+  maxBytes: number,
   onProgress: (received: number, total: number) => void
 ): Promise<void> {
-  const parsed = new URL(url)
-  if (parsed.protocol !== 'https:') throw new Error('Refusing to download an update over an insecure connection.')
-  const response = await fetch(parsed, {
-    headers: { 'User-Agent': USER_AGENT, Accept: 'application/octet-stream' },
-    redirect: 'follow'
-  })
-  if (!response.ok || !response.body) throw new Error(`The download failed with HTTP ${response.status}.`)
+  if (!isTrustedAssetUrl(url, REPO)) {
+    throw new Error('Refusing to download an update from an untrusted address.')
+  }
+  // Follow redirects by hand so every hop stays on a GitHub asset host;
+  // `redirect: 'follow'` would happily land on any HTTPS server.
+  let current = url
+  let response: Response | null = null
+  for (let hop = 0; hop <= 5; hop += 1) {
+    response = await fetch(current, {
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/octet-stream' },
+      redirect: 'manual'
+    })
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location')
+      if (!location || !isTrustedDownloadRedirect(new URL(location, current).href)) {
+        throw new Error('Refusing to follow an update redirect to an untrusted address.')
+      }
+      current = new URL(location, current).href
+      continue
+    }
+    break
+  }
+  if (!response || !response.ok || !response.body) {
+    throw new Error(`The download failed with HTTP ${response?.status ?? 'unknown'}.`)
+  }
   const total = Number(response.headers.get('content-length') ?? 0)
   const out = fs.createWriteStream(dest)
   let received = 0
@@ -120,6 +153,9 @@ async function downloadTo(
     for await (const chunk of body) {
       const buffer = Buffer.from(chunk as Uint8Array)
       received += buffer.length
+      if (received > maxBytes) {
+        throw new Error('The download was larger than the release said it should be. Try again later.')
+      }
       if (!out.write(buffer)) await new Promise<void>((resolve) => out.once('drain', resolve))
       const now = Date.now()
       if (now - lastReport > 200) {
@@ -139,15 +175,21 @@ async function runDownload(): Promise<UpdateState> {
   const info = state.info
   if (!info?.available) throw new Error('There is no update to download right now.')
   if (state.phase === 'ready' && downloadedFile && fs.existsSync(downloadedFile)) return updateState()
-  if (!info.assetUrl || !info.assetName) {
+  if (!info.assetUrl || !info.assetName || !info.assetSize) {
     throw new Error('This release has no Windows installer attached — open the release page to download it.')
   }
+  // Re-check at download time, not only when the release was parsed: the
+  // name becomes a path on disk and the URL decides where code comes from.
+  const assetName = safeAssetName(info.assetName)
+  if (!assetName || !isTrustedAssetUrl(info.assetUrl, REPO, assetName)) {
+    throw new Error("This release's installer could not be verified as coming from the Moralta repository.")
+  }
   const folder = ensureDir(path.join(os.tmpdir(), 'moralta-update'))
-  const dest = path.join(folder, info.assetName)
+  const dest = path.join(folder, assetName)
   const part = `${dest}.part`
   publish({ phase: 'downloading', percent: 0, received: 0, total: info.assetSize ?? 0, error: undefined })
   try {
-    await downloadTo(info.assetUrl, part, (received, total) => {
+    await downloadTo(info.assetUrl, part, info.assetSize, (received, total) => {
       publish({
         phase: 'downloading',
         percent: total ? Math.min(99, Math.floor((received / total) * 100)) : 0,
@@ -156,8 +198,11 @@ async function runDownload(): Promise<UpdateState> {
       })
     })
     const size = fs.statSync(part).size
-    if (info.assetSize && size !== info.assetSize) {
+    if (size !== info.assetSize) {
       throw new Error('The download was incomplete. Check your connection and try again.')
+    }
+    if (info.assetSha256 && !digestMatches(await sha256File(part), info.assetSha256)) {
+      throw new Error('The downloaded installer did not match the checksum GitHub published for it, so it was discarded.')
     }
     fs.rmSync(dest, { force: true })
     fs.renameSync(part, dest)
@@ -192,24 +237,14 @@ export async function installUpdate(): Promise<UpdateState> {
   if (!/\.exe$/i.test(executable) || !fs.existsSync(executable)) {
     throw new Error('Could not find the launcher executable to restart it.')
   }
-  const pid = process.pid
+  // Only ever install the verified download from our own update folder,
+  // under a name that cannot break out of the install script.
+  const updateFolder = path.join(os.tmpdir(), 'moralta-update')
+  if (path.dirname(path.resolve(file)) !== path.resolve(updateFolder) || !safeAssetName(path.basename(file))) {
+    throw new Error('Refusing to install an update file from an unexpected location.')
+  }
   const script = path.join(os.tmpdir(), `moralta-update-${Date.now()}.cmd`)
-  const lines = [
-    '@echo off',
-    'setlocal',
-    'timeout /t 1 /nobreak >nul',
-    ':wait',
-    `tasklist /FI "PID eq ${pid}" /NH 2>nul | find "${pid}" >nul`,
-    'if not errorlevel 1 (',
-    '  timeout /t 1 /nobreak >nul',
-    '  goto wait',
-    ')',
-    `msiexec /i "${file}" /passive /norestart`,
-    `start "" "${executable}"`,
-    'del "%~f0"',
-    ''
-  ]
-  fs.writeFileSync(script, lines.join('\r\n'), 'utf8')
+  fs.writeFileSync(script, buildInstallScript(file, executable, process.pid), 'utf8')
   publish({ phase: 'installing' })
   const child = spawn('cmd.exe', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true })
   child.unref()
@@ -218,7 +253,8 @@ export async function installUpdate(): Promise<UpdateState> {
 }
 
 export async function openReleasePage(): Promise<void> {
-  await shell.openExternal(state.info?.releaseUrl ?? RELEASES_PAGE)
+  const url = state.info?.releaseUrl
+  await shell.openExternal(isTrustedReleaseUrl(url, REPO) ? (url as string) : RELEASES_PAGE)
 }
 
 /** Background check on start-up: download in advance, install when the user asks. */

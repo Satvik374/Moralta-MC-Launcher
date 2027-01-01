@@ -601,6 +601,8 @@ export interface UpdateInfo {
   assetName?: string
   assetSize?: number
   assetUrl?: string
+  /** Lowercase hex SHA-256 from the GitHub asset digest, when provided. */
+  assetSha256?: string
 }
 
 export interface UpdateState {

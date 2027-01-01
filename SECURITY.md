@@ -55,7 +55,11 @@ Out of scope:
 
 Installers are currently **not code-signed**, so Windows SmartScreen may warn on
 first run. Only install an MSI obtained from this repository's releases page; do
-not trust copies offered anywhere else.
+not trust copies offered anywhere else. The in-app updater enforces this:
+it only downloads this repository's own release asset (canonical GitHub URL,
+redirects confined to GitHub asset hosts), checks the exact size, and verifies
+the SHA-256 digest GitHub publishes for the asset when one is present, before
+the installer is ever run.
 
 The renderer runs sandboxed with context isolation and no Node integration.
 The window can only display the launcher's own page — web links open in the
